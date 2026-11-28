@@ -41,12 +41,26 @@ A decision tool for education ministries, donors and NGOs:
 
 **Limits:** Nigeria and DR Congo have no recent data in these files; data years vary by country (2010–2020).
 
-## Run it
+## Deployment
+The dashboard is a single static file (`index.html`), with the data embedded and no server, database or login.
+
+**Live:** deployed with GitHub Pages from the `main` branch, root folder, at https://klntxo.github.io/eduscope/
+
+**Deploy your own copy:**
+1. Fork or clone this repository.
+2. In the repo, go to **Settings → Pages**, set **Source** to *Deploy from a branch*, pick **main** and **/(root)**, then **Save**.
+3. After 1–2 minutes the site is live at `https://<your-username>.github.io/eduscope/`.
+
+**Run locally:** open `index.html` in any browser. It loads fonts from Google Fonts when online and falls back to system fonts offline.
+
+**Update the data:**
 ```bash
 pip install pandas numpy scikit-learn joblib
-python analysis.py          # prints metrics + top 10, rewrites the outputs
+python analysis.py          # prints metrics + top 10, rewrites eduscope_data.json, the CSV and the model
 ```
-Open `eduscope_analysis.ipynb` in Jupyter or VS Code to see the full analysis, or view it directly on GitHub.
+Then replace the `const DATA = [...]` and `const METRICS = {...}` lines in `index.html` with the contents of `eduscope_data.json` (`countries` and `metrics`), and commit. GitHub Pages redeploys automatically.
 
-## Team
+**The analysis:** open `eduscope_analysis.ipynb` in Jupyter or VS Code, or view it directly on GitHub. All outputs are already shown.
+
+## Team: LumiBun Studios
 Sng Kia Lent · Sng Kia Hng · Abdul Qabid Siaka
