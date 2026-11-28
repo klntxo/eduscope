@@ -43,4 +43,4 @@ python analysis.py
 It prints the model metrics and the top 10 countries, and writes `eduscope_data.json`.
 
 ## Team
-Sng Kia Lent · [sister's name] · [Abdul's name]
+Sng Kia Lent · Sng Kia Hng · Abdul Qabid Siaka
