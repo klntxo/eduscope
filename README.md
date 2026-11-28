@@ -49,4 +49,4 @@ python analysis.py          # prints metrics + top 10, rewrites the outputs
 Open `eduscope_analysis.ipynb` in Jupyter or VS Code to see the full analysis, or view it directly on GitHub.
 
 ## Team
-Sng Kia Lent · [sister's name] · [Abdul's name]
+Sng Kia Lent · Sng Kia Hng · Abdul Qabid Siaka
