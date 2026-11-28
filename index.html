@@ -1,423 +1,635 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduScope SDG 12 | Retention &amp; Resource Decision Tool</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            surface: '#0b1120',
-            card: '#111827',
-            accent: '#f97316',
-            tealbrand: '#14b8a6'
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    body { background-color: #0b1120; color: #f8fafc; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(17, 24, 39, 0.88); border: 1px solid rgba(148, 163, 184, 0.14); }
-    .chat-scroll::-webkit-scrollbar { width: 5px; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EduScope: who makes it to secondary school?</title>
+<meta name="description" content="A decision tool for education ministries and NGOs: see where children drop out between primary and secondary school, what closing that gap could recover, and print a one-page country brief." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,800;1,400&family=Caveat:wght@600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #FAFBFD;
+    --rule: #D9E2F0;
+    --margin: #E8A3A8;
+    --ink: #2A4A9C;
+    --ink-soft: #8FA3D4;
+    --ink-faint: #E3E9F6;
+    --red: #D23F4B;
+    --green: #2E7D55;
+    --text: #1C2333;
+    --muted: #5B6476;
+    --hl: #FFE45C;
+    --hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+    --sans: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--text);
+    font: 400 17px/1.55 var(--sans);
+  }
+  a { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--hl); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); border-radius: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px 0 76px; position: relative; }
+  /* the exercise-book margin line */
+  body::before {
+    content: ""; position: fixed; top: 0; bottom: 0; left: max(44px, calc(50% - 516px));
+    width: 2px; background: var(--margin); opacity: .7; pointer-events: none; z-index: 0;
+  }
+  main, header, footer { position: relative; z-index: 1; }
+
+  /* top bar */
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 10px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
+  .brand span { font-weight: 400; color: var(--muted); font-size: 15px; margin-left: 10px; letter-spacing: 0; }
+  .top nav { display: flex; gap: 20px; font-size: 15px; }
+  .top nav a { text-decoration: none; color: var(--muted); }
+  .top nav a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* hero */
+  .hero {
+    padding-top: 34px; padding-bottom: 40px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 35px, var(--rule) 35px 36px);
+    background-position: 0 14px;
+  }
+  .lede { font-size: clamp(28px, 4.2vw, 50px); line-height: 1.12; font-weight: 800; letter-spacing: -.025em; max-width: 21ch; margin: 0 0 8px; }
+  .lede .num { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .lede .lost { color: var(--red); font-variant-numeric: tabular-nums; }
+  .pick { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 28px; font-size: 16px; color: var(--muted); flex-wrap: wrap; }
+  .pick select {
+    font: 600 17px var(--sans); color: var(--ink); background: #fff; border: 2px solid var(--ink);
+    border-radius: 6px; padding: 8px 36px 8px 12px; appearance: none; cursor: pointer; max-width: 80vw;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%; background-size: 6px 6px; background-repeat: no-repeat;
+  }
+  .pick .rank { font-size: 15px; }
+
+  .grids { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)) 1fr; gap: 36px; align-items: start; }
+  .grid-block h2 { font-size: 16px; font-weight: 600; margin: 0 0 10px; }
+  .grid-block h2 b { font-size: 26px; font-weight: 800; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; background: #fff; padding: 12px; border: 1px solid var(--rule); border-radius: 4px; }
+  .dot { aspect-ratio: 1; border-radius: 50%; background: var(--ink-faint); transition: background-color .35s, box-shadow .35s; }
+  .dot.in { background: var(--ink); }
+  .dot.lost { background: transparent; box-shadow: inset 0 0 0 2px var(--red); }
+  .dot.back { background: var(--green); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--green); }
+  .note { font-family: var(--hand); color: var(--red); font-size: 27px; line-height: 1.05; margin-top: 8px; transform: rotate(-1.5deg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+
+  .whatif { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 20px 22px; }
+  .whatif h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  .whatif p.sub { margin: 0 0 14px; font-size: 15px; color: var(--muted); }
+  .slider-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+  .slider-row output { color: var(--green); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--green); margin: 8px 0 16px; height: 28px; }
+  .result { font-size: 16px; line-height: 1.5; margin: 0 0 14px; }
+  .result strong { color: var(--green); font-variant-numeric: tabular-nums; }
+  .ruler { position: relative; height: 46px; margin: 8px 0 4px; }
+  .ruler .track { position: absolute; left: 0; right: 0; top: 18px; height: 6px; border-radius: 3px; background: var(--ink-faint); }
+  .ruler .fill { position: absolute; top: 18px; height: 6px; border-radius: 3px; background: var(--ink); left: 0; transition: width .35s; }
+  .ruler .gain { position: absolute; top: 18px; height: 6px; background: var(--green); transition: left .35s, width .35s; border-radius: 0 3px 3px 0; }
+  .ruler .bench { position: absolute; top: 8px; width: 2px; height: 26px; background: var(--text); }
+  .ruler .bench span { position: absolute; top: 28px; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ruler .ticks { position: absolute; left: 0; right: 0; top: 30px; display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+  .caveat { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; font: 600 16px var(--sans); cursor: pointer;
+    background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 11px 16px; margin-top: 16px; text-decoration: none;
+  }
+  .btn:hover { background: #1E3878; }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+
+  /* facts strip */
+  .facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border-top: 2px solid var(--text); border-bottom: 1px solid var(--rule); margin: 0 0 8px; }
+  .facts div { padding: 14px 16px 14px 0; }
+  .facts dt { font-size: 13.5px; color: var(--muted); }
+  .facts dd { margin: 2px 0 0; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .facts dd small { font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .takeaway { font-size: 16px; color: var(--muted); max-width: 70ch; margin: 10px 0 0; }
+
+  section.block { padding-top: 56px; padding-bottom: 8px; }
+  section.block > h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px; max-width: 30ch; }
+  section.block > p.intro { color: var(--muted); max-width: 66ch; margin: 0 0 22px; }
+
+  /* scatter */
+  .scatter-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .chart { position: relative; background: #fff; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 6px 4px; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart .axis text { font-size: 12px; fill: var(--muted); font-family: var(--sans); }
+  .chart .grid line { stroke: var(--rule); stroke-width: 1; }
+  .chart .pt { cursor: pointer; }
+  .chart .pt circle { stroke: #fff; stroke-width: 1.5; transition: r .2s; }
+  .chart .pt:hover circle, .chart .pt:focus circle { r: 8; }
+  .chart .sel-ring { fill: none; stroke: var(--text); stroke-width: 2; }
+  .chart .sel-label { font: 600 13px var(--sans); fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  .chart .anno { font-family: var(--hand); font-size: 21px; fill: var(--red); }
+  .tip { position: absolute; pointer-events: none; background: var(--text); color: #fff; font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 4px; opacity: 0; transition: opacity .12s; max-width: 220px; z-index: 5; }
+  .tip b { display: block; font-size: 14px; }
+  .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); margin: 8px 4px 2px; }
+  .chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  /* ranking */
+  .rank-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+  .seg button { font: 600 14px var(--sans); border: 0; background: #fff; color: var(--ink); padding: 7px 11px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .rank-tools input { font: 400 15px var(--sans); padding: 7px 10px; border: 1px solid #B9C4D8; border-radius: 6px; flex: 1; min-width: 140px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 13px; padding: 6px 8px; border-bottom: 2px solid var(--text); }
+  th.n, td.n { text-align: right; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--rule); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: var(--ink-faint); }
+  tbody tr.current td { background: #FFF6C2; }
+  tbody tr.current td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+  .bar { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--ink); vertical-align: middle; margin-right: 6px; }
+  .rank-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* EduBot */
+  .bot { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: start; }
+  .log { background: #fff; border: 1px solid var(--rule); border-radius: 4px; height: 300px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+  .msg { max-width: 88%; padding: 9px 12px; border-radius: 10px; line-height: 1.45; }
+  .msg.bot { background: var(--ink-faint); align-self: flex-start; border-bottom-left-radius: 2px; }
+  .msg.user { background: var(--ink); color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+  .ask { display: flex; gap: 8px; margin-top: 10px; }
+  .ask input { flex: 1; font: 400 16px var(--sans); padding: 10px 12px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; min-width: 0; }
+  .ask .btn { margin: 0; }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chips p { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
+  .chips button { text-align: left; font: 500 15px var(--sans); background: #fff; border: 1px solid #B9C4D8; border-radius: 6px; padding: 9px 12px; cursor: pointer; color: var(--text); }
+  .chips button:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* method */
+  .method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 40px; font-size: 15px; color: var(--muted); }
+  .method h3 { font-size: 16px; color: var(--text); margin: 14px 0 2px; }
+  .method p { margin: 0; max-width: 60ch; }
+  footer { padding-top: 48px; padding-bottom: 60px; font-size: 14px; color: var(--muted); }
+
+  /* print brief: hidden on screen */
+  #brief { display: none; }
+
+  @media (max-width: 900px) {
+    .grids { grid-template-columns: 1fr 1fr; }
+    .whatif { grid-column: 1 / -1; }
+    .scatter-wrap, .bot { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: repeat(3, 1fr); }
+    .method { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px 0 34px; }
+    body::before { left: 22px; }
+    .grids { gap: 18px; }
+    .dots { gap: 3px; padding: 8px; }
+    .facts { grid-template-columns: repeat(2, 1fr); }
+    .top nav, .brand span { display: none; }
+    .hide-sm { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  @media print {
+    @page { size: A4; margin: 13mm 15mm 11mm; }
+    body { background: #fff; font-size: 11pt; }
+    body::before, header, main, footer { display: none !important; }
+    #brief { display: block; color: #000; }
+    #brief h1 { font-size: 22pt; margin: 0 0 2pt; letter-spacing: -.01em; }
+    #brief .meta { color: #444; font-size: 10pt; margin: 0 0 12pt; }
+    #brief h2 { font-size: 12.5pt; margin: 11pt 0 3pt; color: var(--ink); }
+    #brief p, #brief li { font-size: 10.5pt; line-height: 1.4; margin: 3pt 0; }
+    #brief table { font-size: 10.5pt; }
+    #brief td, #brief th { padding: 2.5pt 6pt; }
+    #brief .bgrids { display: flex; gap: 18pt; }
+    #brief .bgrids > div { width: 150pt; }
+    #brief .bgrids p { margin: 4pt 0; font-size: 10pt; }
+    #brief .dots { border: 1px solid #ccc; gap: 3px; padding: 6px; }
+    #brief .dot, #brief .legend i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #brief .src { font-size: 8.5pt; color: #555; margin-top: 10pt; border-top: 1px solid #ccc; padding-top: 6pt; }
+  }
+</style>
 </head>
-<body class="min-h-screen antialiased selection:bg-orange-500/30">
-  <header class="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-20 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-          <span class="text-xs font-semibold uppercase tracking-wider text-orange-400">10Alytics Hackathon • Education Track (SDG 12)</span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">EduScope: Retention &amp; Resource Reallocation Simulator</h1>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#">EduScope<span>who makes it to secondary school?</span></a>
+  <nav aria-label="Sections">
+    <a href="#priorities">Where to act first</a>
+    <a href="#ask">Ask EduBot</a>
+    <a href="#method">How it works</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap" aria-labelledby="lede">
+    <h1 class="lede" id="lede"></h1>
+    <div class="pick">
+      <label for="country">Choose a country</label>
+      <select id="country"></select>
+      <span class="rank" id="rankText"></span>
+    </div>
+
+    <div class="grids">
+      <div class="grid-block">
+        <h2><b id="priNum"></b>in primary school</h2>
+        <div class="dots" id="priDots" role="img"></div>
       </div>
-      <div class="text-xs text-slate-400 bg-slate-900 border border-slate-800 px-3 py-2 rounded-lg">
-        110 countries • Random Forest LAYS model (cross-validated R² 0.85, ±0.8 yrs)
+      <div class="grid-block">
+        <h2><b id="secNum"></b>in secondary school</h2>
+        <div class="dots" id="secDots" role="img"></div>
+        <div class="note" id="lostNote" aria-hidden="true"></div>
+      </div>
+
+      <div class="whatif" aria-labelledby="wiTitle">
+        <h2 id="wiTitle">What if more of them stayed?</h2>
+        <p class="sub">Drag to bring back part of the drop-off and see the learning it could recover.</p>
+        <div class="slider-row"><label for="close">Share of the drop-off closed</label><output id="closeOut" for="close">25%</output></div>
+        <input type="range" id="close" min="0" max="100" step="5" value="25" />
+        <p class="result" id="wiResult" aria-live="polite"></p>
+        <div class="ruler" aria-hidden="true">
+          <div class="track"></div><div class="fill" id="rFill"></div><div class="gain" id="rGain"></div>
+          <div class="bench" id="rBench"><span>High-income average</span></div>
+        </div>
+        <p class="caveat">Learning-adjusted years of school, 0–13. Estimate: each extra point of secondary enrolment goes with +<span class="slope"></span> learning-adjusted years across 110 countries. That's a correlation, not a promise.</p>
+        <button class="btn" id="printBtn" type="button">Print country brief</button>
       </div>
     </div>
-  </header>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--ink)"></i>Enrolled, per 100 children of that age</span>
+      <span><i style="box-shadow: inset 0 0 0 2px var(--red)"></i>Enrolled in primary but missing from secondary</span>
+      <span><i style="background:var(--green)"></i>Brought back in the what-if</span>
+    </div>
+  </section>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- KPI Row -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="glass rounded-xl p-4">
-        <p class="text-xs text-slate-400">Out-of-School Children &amp; Youth (World, 2019)</p>
-        <p class="text-2xl font-bold text-white mt-1">257.0M</p>
-        <p class="text-xs text-emerald-400 mt-1">Down from 318.3M in 1970</p>
-      </div>
-      <div class="glass rounded-xl p-4">
-        <p class="text-xs text-slate-400">Top Model Predictor of LAYS</p>
-        <p class="text-2xl font-bold text-orange-400 mt-1">89%</p>
-        <p class="text-xs text-slate-400 mt-1">of model importance = secondary enrolment</p>
-      </div>
-      <div class="glass rounded-xl p-4">
-        <p class="text-xs text-slate-400">Drop-Off vs. LAYS Correlation</p>
-        <p class="text-2xl font-bold text-sky-400 mt-1">r = -0.81</p>
-        <p class="text-xs text-slate-400 mt-1">Steeper transition loss = lower LAYS</p>
-      </div>
-      <div class="glass rounded-xl p-4">
-        <p class="text-xs text-slate-400">Highest Composite Risk Country</p>
-        <p id="kpiTopCountry" class="text-2xl font-bold text-rose-400 mt-1">Mozambique</p>
-        <p id="kpiTopScore" class="text-xs text-slate-400 mt-1">Risk Score: 84.9 / 100</p>
-      </div>
-    </section>
+  <div class="wrap">
+    <dl class="facts" id="facts"></dl>
+    <p class="takeaway" id="takeaway"></p>
+  </div>
 
-    <!-- Country Selector + Simulator -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div class="lg:col-span-5 glass rounded-xl p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-white">1. Select Country &amp; Inspect Bottlenecks</h2>
-          <span id="riskBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">High Risk</span>
-        </div>
-
-        <div>
-          <label for="countrySelect" class="block text-xs text-slate-400 mb-1">Country (Sorted by Risk Score)</label>
-          <select id="countrySelect" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"></select>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3 pt-1">
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-            <p class="text-[11px] text-slate-400">Primary Net</p>
-            <p id="statPri" class="text-lg font-bold text-white mt-0.5">--%</p>
-          </div>
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-            <p class="text-[11px] text-slate-400">Secondary Net</p>
-            <p id="statSec" class="text-lg font-bold text-orange-400 mt-0.5">--%</p>
-          </div>
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-            <p class="text-[11px] text-slate-400">Drop-Off Gap</p>
-            <p id="statDrop" class="text-lg font-bold text-rose-400 mt-0.5">-- pts</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-            <p class="text-[11px] text-slate-400">Actual LAYS (Learning-Adj. Yrs)</p>
-            <p id="statLays" class="text-lg font-bold text-sky-400 mt-0.5">-- yrs</p>
-          </div>
-          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-            <p class="text-[11px] text-slate-400">Out-of-School Youth</p>
-            <p id="statOos" class="text-lg font-bold text-white mt-0.5">--</p>
-            <p id="statFemale" class="text-[11px] text-slate-400 mt-0.5">Female share: --%</p>
-          </div>
-        </div>
-
-        <p id="countryTakeaway" class="text-xs text-slate-300 bg-slate-900/70 border border-slate-800/90 rounded-lg p-3 leading-relaxed"></p>
-      </div>
-
-      <div class="lg:col-span-7 glass rounded-xl p-5 space-y-5">
-        <div>
-          <h2 class="text-base font-semibold text-white">2. Retention What-If Simulator</h2>
-          <p class="text-xs text-slate-400 mt-0.5">How much learning could a country recover if more primary students continued into secondary school? Fewer drop-outs means fewer textbooks, classrooms and teacher-years spent without a finished education (the SDG 12 resource angle).</p>
-        </div>
-
-        <div class="space-y-4">
-          <div>
-            <div class="flex justify-between text-xs mb-1.5">
-              <span class="text-slate-300 font-medium">Close the primary→secondary drop-off by</span>
-              <span id="closeLabel" class="text-orange-400 font-semibold">25%</span>
-            </div>
-            <input id="closeSlider" type="range" min="0" max="100" step="5" value="25" class="w-full accent-orange-500 cursor-pointer" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <div class="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-3.5">
-            <p class="text-xs text-emerald-300">Secondary Enrolment</p>
-            <p id="simRetention" class="text-xl font-bold text-emerald-400 mt-1">+0.0 pts</p>
-            <p id="simNewSec" class="text-[11px] text-slate-400 mt-0.5">New rate: --%</p>
-          </div>
-          <div class="bg-sky-950/35 border border-sky-500/30 rounded-xl p-3.5">
-            <p class="text-xs text-sky-300">Projected LAYS Gain</p>
-            <p id="simLaysGain" class="text-xl font-bold text-sky-400 mt-1">+0.00 yrs</p>
-            <p id="simNewLays" class="text-[11px] text-slate-400 mt-0.5">New LAYS: -- yrs</p>
-          </div>
-          <div class="bg-amber-950/35 border border-amber-500/30 rounded-xl p-3.5">
-            <p class="text-xs text-amber-300">Learning Gap Closed</p>
-            <p id="simWasteCut" class="text-xl font-bold text-amber-400 mt-1">--%</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">vs. high-income avg (10.8 yrs)</p>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-500 leading-relaxed">Estimate: across the 110 countries, each +1 pt of secondary net enrolment goes with +0.094 learning-adjusted years (linear fit). That is a correlation, not a guaranteed effect, so treat results as a rough guide.</p>
-
-        <div class="h-52">
-          <canvas id="simChart"></canvas>
+  <section class="block wrap" id="priorities" aria-labelledby="prioTitle">
+    <h2 id="prioTitle">Where to act first</h2>
+    <p class="intro">Every dot is a country. The further right, the more children are lost between primary and secondary school; the lower, the less they learn. The bottom-right corner is where support for staying in school would help most. Click a dot or a row to look at that country.</p>
+    <div class="scatter-wrap">
+      <div>
+        <div class="chart" id="chart"><div class="tip" id="tip" role="tooltip"></div></div>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i style="background:#2A4A9C"></i>Critical risk (70+)</span>
+          <span><i style="background:#7F96CF"></i>Moderate (45–70)</span>
+          <span><i style="background:#C5D0EA"></i>Lower (under 45)</span>
         </div>
       </div>
-    </section>
-
-    <!-- Leaderboard + EduBot Policy Copilot -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Top 15 Priority Leaderboard -->
-      <div class="lg:col-span-7 glass rounded-xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-semibold text-white">3. Priority Intervention Ranking (Top 15)</h2>
-            <p class="text-xs text-slate-400">Click any row to load that country into the simulator and copilot.</p>
+      <div>
+        <div class="rank-tools">
+          <div class="seg" role="group" aria-label="Rank countries by">
+            <button type="button" data-sort="risk" aria-pressed="true">Overall risk</button>
+            <button type="button" data-sort="girls" aria-pressed="false">Girls left behind</button>
+            <button type="button" data-sort="oos" aria-pressed="false">Most out of school</button>
           </div>
-          <input id="searchInput" type="text" placeholder="Filter country..." class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500" />
+          <input id="filter" type="search" placeholder="Find a country" aria-label="Find a country" />
         </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-800 text-slate-400 uppercase tracking-wider">
-                <th class="py-2.5 px-2.5">Rank</th>
-                <th class="py-2.5 px-2.5">Country</th>
-                <th class="py-2.5 px-2.5">Risk</th>
-                <th class="py-2.5 px-2.5">Pri %</th>
-                <th class="py-2.5 px-2.5">Sec %</th>
-                <th class="py-2.5 px-2.5">Drop</th>
-                <th class="py-2.5 px-2.5">LAYS</th>
-                <th class="py-2.5 px-2.5">OOS Youth</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboardBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
+        <table>
+          <thead id="rankHead"></thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+        <p class="rank-note" id="rankNote"></p>
       </div>
+    </div>
+  </section>
 
-      <!-- Zero-API Grounded Data Q&A Copilot -->
-      <div class="lg:col-span-5 glass rounded-xl p-5 flex flex-col justify-between space-y-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
-                4. EduBot: Policy &amp; Data Copilot
-              </h2>
-              <p class="text-xs text-slate-400">Ask about any country, the model, gender gaps or SDG 12. Answers come straight from the dataset (rule-based, no external AI).</p>
-            </div>
-            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">Dataset Grounded</span>
-          </div>
-
-          <!-- Quick Prompt Chips -->
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-prompt="Diagnose selected country" class="prompt-chip text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition">Diagnose country</button>
-            <button type="button" data-prompt="SDG 12 circular plan" class="prompt-chip text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition">SDG 12 action plan</button>
-            <button type="button" data-prompt="What drives the model?" class="prompt-chip text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition">ML drivers</button>
-            <button type="button" data-prompt="Gender gap insight" class="prompt-chip text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition">Gender gap</button>
-            <button type="button" data-prompt="Top 5 priority countries" class="prompt-chip text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-full transition">Top 5 countries</button>
-          </div>
-
-          <!-- Chat History -->
-          <div id="chatMessages" class="chat-scroll h-64 overflow-y-auto bg-slate-950/75 border border-slate-800/90 rounded-lg p-3 space-y-2.5 text-xs"></div>
-        </div>
-
-        <form id="chatForm" class="flex gap-2">
-          <input id="chatInput" type="text" placeholder="Ask e.g. 'How does Ghana compare?' or 'SDG 12 impact'..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-400" />
-          <button type="submit" class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs px-3.5 py-2 rounded-lg transition">Ask</button>
+  <section class="block wrap" id="ask" aria-labelledby="askTitle">
+    <h2 id="askTitle">Ask EduBot</h2>
+    <p class="intro">Questions in plain words, answers straight from the same data. EduBot is rule-based and never makes up a number.</p>
+    <div class="bot">
+      <div>
+        <div class="log" id="log" aria-live="polite"></div>
+        <form class="ask" id="askForm">
+          <input id="askInput" type="text" placeholder="Try “compare Ghana” or “girls in Chad”" aria-label="Your question" autocomplete="off" />
+          <button class="btn" type="submit">Ask</button>
         </form>
       </div>
-    </section>
+      <div class="chips">
+        <p>Or start with one of these</p>
+        <button type="button" data-q="Why is this country a priority?">Why is this country a priority?</button>
+        <button type="button" data-q="SDG 12: what does the drop-off waste?">What does the drop-off waste? (SDG 12)</button>
+        <button type="button" data-q="How are girls doing here?">How are girls doing here?</button>
+        <button type="button" data-q="Compare with Ghana">Compare with Ghana</button>
+        <button type="button" data-q="Top 5 priority countries">Top 5 priority countries</button>
+        <button type="button" data-q="How accurate is the model?">How accurate is the model?</button>
+      </div>
+    </div>
+  </section>
 
-    <!-- Methodology & data notes -->
-    <section class="glass rounded-xl p-5 text-xs text-slate-400 leading-relaxed space-y-2">
-      <h2 class="text-base font-semibold text-white">5. Method &amp; Data Notes</h2>
-      <p><strong class="text-slate-200">Data:</strong> the four 10Alytics Track 3 files (Our World in Data / World Bank / UNESCO). For each country we take the latest value since 2010: LAYS is mostly 2020; enrolment years run 2010–2019; out-of-school years vary.</p>
-      <p><strong class="text-slate-200">Risk score:</strong> 40% primary→secondary drop-off + 40% learning deficit (low LAYS) + 20% out-of-school volume (log scale), each scaled 0–1 across the 110 countries.</p>
-      <p><strong class="text-slate-200">Model:</strong> Random Forest predicting LAYS from enrolment, drop-off, gender gap and no-formal-education share. Tested with 5-fold cross-validation: R² <span id="mR2"></span>, typical error ±<span id="mMae"></span> years. "Model-predicted LAYS" shown for each country comes from a model that never saw that country. Secondary enrolment is partly built into LAYS itself, which is part of why it ranks so high.</p>
-      <p><strong class="text-slate-200">Gaps:</strong> Nigeria and DR Congo, two of the largest out-of-school populations, have no recent data in these files, so they are not ranked. Out-of-school figures marked ~ (Tanzania, Senegal, Pakistan) are filled with the median because no figure was available.</p>
-    </section>
-  </main>
+  <section class="block wrap" id="method" aria-labelledby="methodTitle">
+    <h2 id="methodTitle">How it works</h2>
+    <div class="method">
+      <div>
+        <h3>The data</h3>
+        <p>The four 10Alytics Track 3 datasets: out-of-school children, learning-adjusted years of school, net enrolment by sex, and share with no formal education (Our World in Data, from UNESCO and the World Bank). For each country we use the latest figure since 2010.</p>
+        <h3>The risk score</h3>
+        <p>40% primary-to-secondary drop-off, 40% learning deficit (low learning-adjusted years), 20% number of children out of school (log scale). Each is scaled 0–1 across the 110 countries, so the score is relative.</p>
+      </div>
+      <div>
+        <h3>The model</h3>
+        <p>A Random Forest predicts learning-adjusted years of school from enrolment, drop-off, gender gap and education history. Tested on countries it hadn't seen (5-fold cross-validation): R² <span id="mR2"></span>, typical error ±<span id="mMae"></span> years. Secondary enrolment carries most of its weight, partly because staying in school is built into the learning measure itself.</p>
+        <h3>What's missing</h3>
+        <p>Nigeria and DR Congo, two of the largest out-of-school populations, have no recent data in these files. Data years differ by country. Out-of-school numbers marked ~ are filled with the median because no figure was available.</p>
+      </div>
+    </div>
+  </section>
+</main>
 
-  <script>
-    const DATA = [{"country": "Mozambique", "code": "MOZ", "lays": 4.47, "pred_lays": 4.06, "pri_net": 91.5, "sec_net": 19.3, "drop_off": 72.2, "gender_gap": -0.1, "oos": 2148321, "oos_is_est": false, "female_oos_pct": 56.8, "enrol_year": 2015, "oos_year": 2015, "risk_score": 84.9}, {"country": "Chad", "code": "TCD", "lays": 2.83, "pred_lays": 3.64, "pri_net": 73.1, "sec_net": 18.8, "drop_off": 54.3, "gender_gap": 13.1, "oos": 2513503, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2016, "oos_year": 2019, "risk_score": 82.2}, {"country": "Angola", "code": "AGO", "lays": 4.23, "pred_lays": 3.64, "pri_net": 75.8, "sec_net": 11.3, "drop_off": 64.5, "gender_gap": 2.4, "oos": 2400425, "oos_is_est": false, "female_oos_pct": 61.2, "enrol_year": 2010, "oos_year": 2010, "risk_score": 81.9}, {"country": "Central African Republic", "code": "CAF", "lays": 2.7, "pred_lays": 3.59, "pri_net": 66.3, "sec_net": 13.6, "drop_off": 52.7, "gender_gap": 8.4, "oos": 738377, "oos_is_est": false, "female_oos_pct": 57.9, "enrol_year": 2012, "oos_year": 2012, "risk_score": 79.8}, {"country": "Niger", "code": "NER", "lays": 2.68, "pred_lays": 3.03, "pri_net": 65.0, "sec_net": 20.0, "drop_off": 45.0, "gender_gap": 5.9, "oos": 3615014, "oos_is_est": false, "female_oos_pct": 53.2, "enrol_year": 2017, "oos_year": 2017, "risk_score": 78.2}, {"country": "Ethiopia", "code": "ETH", "lays": 4.35, "pred_lays": 4.58, "pri_net": 84.6, "sec_net": 30.8, "drop_off": 53.8, "gender_gap": 1.0, "oos": 10300638, "oos_is_est": false, "female_oos_pct": 53.2, "enrol_year": 2015, "oos_year": 2015, "risk_score": 77.8}, {"country": "Rwanda", "code": "RWA", "lays": 3.93, "pred_lays": 5.4, "pri_net": 94.8, "sec_net": 35.9, "drop_off": 58.9, "gender_gap": -5.9, "oos": 547276, "oos_is_est": false, "female_oos_pct": 48.2, "enrol_year": 2018, "oos_year": 2019, "risk_score": 77.6}, {"country": "Burundi", "code": "BDI", "lays": 5.16, "pred_lays": 4.34, "pri_net": 92.8, "sec_net": 27.5, "drop_off": 65.3, "gender_gap": -7.0, "oos": 837733, "oos_is_est": false, "female_oos_pct": 46.0, "enrol_year": 2018, "oos_year": 2019, "risk_score": 76.6}, {"country": "Sierra Leone", "code": "SLE", "lays": 4.85, "pred_lays": 4.57, "pri_net": 95.1, "sec_net": 32.5, "drop_off": 62.6, "gender_gap": 2.3, "oos": 719750, "oos_is_est": false, "female_oos_pct": 49.2, "enrol_year": 2015, "oos_year": 2018, "risk_score": 76.2}, {"country": "Burkina Faso", "code": "BFA", "lays": 4.53, "pred_lays": 4.09, "pri_net": 78.6, "sec_net": 31.0, "drop_off": 47.6, "gender_gap": -1.4, "oos": 2505385, "oos_is_est": false, "female_oos_pct": 48.4, "enrol_year": 2018, "oos_year": 2019, "risk_score": 71.3}, {"country": "Cote d'Ivoire", "code": "CIV", "lays": 4.81, "pred_lays": 5.71, "pri_net": 90.3, "sec_net": 40.2, "drop_off": 50.1, "gender_gap": 10.3, "oos": 2241829, "oos_is_est": false, "female_oos_pct": 57.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 71.3}, {"country": "Tanzania", "code": "TZA", "lays": 4.48, "pred_lays": 4.22, "pri_net": 81.3, "sec_net": 26.6, "drop_off": 54.8, "gender_gap": -1.5, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2018, "oos_year": null, "risk_score": 70.5}, {"country": "Mauritania", "code": "MRT", "lays": 4.23, "pred_lays": 4.72, "pri_net": 79.6, "sec_net": 31.0, "drop_off": 48.6, "gender_gap": -1.5, "oos": 430249, "oos_is_est": false, "female_oos_pct": 46.0, "enrol_year": 2018, "oos_year": 2019, "risk_score": 70.2}, {"country": "Mali", "code": "MLI", "lays": 2.58, "pred_lays": 3.72, "pri_net": 58.9, "sec_net": 29.9, "drop_off": 29.0, "gender_gap": 6.1, "oos": 2954880, "oos_is_est": false, "female_oos_pct": 52.6, "enrol_year": 2018, "oos_year": 2018, "risk_score": 69.5}, {"country": "South Sudan", "code": "SSD", "lays": 2.51, "pred_lays": 3.09, "pri_net": 35.2, "sec_net": 5.5, "drop_off": 29.7, "gender_gap": 2.0, "oos": 2003570, "oos_is_est": false, "female_oos_pct": 54.3, "enrol_year": 2015, "oos_year": 2015, "risk_score": 69.5}, {"country": "Guinea", "code": "GIN", "lays": 4.57, "pred_lays": 4.28, "pri_net": 76.9, "sec_net": 32.2, "drop_off": 44.7, "gender_gap": 13.2, "oos": 1432010, "oos_is_est": false, "female_oos_pct": 58.8, "enrol_year": 2014, "oos_year": 2014, "risk_score": 68.6}, {"country": "Cameroon", "code": "CMR", "lays": 5.29, "pred_lays": 6.02, "pri_net": 94.5, "sec_net": 46.0, "drop_off": 48.5, "gender_gap": 5.9, "oos": 1697032, "oos_is_est": false, "female_oos_pct": 59.0, "enrol_year": 2016, "oos_year": 2015, "risk_score": 68.0}, {"country": "Yemen", "code": "YEM", "lays": 4.18, "pred_lays": 5.69, "pri_net": 84.1, "sec_net": 47.5, "drop_off": 36.6, "gender_gap": 14.5, "oos": 2211633, "oos_is_est": false, "female_oos_pct": 61.2, "enrol_year": 2016, "oos_year": 2016, "risk_score": 66.5}, {"country": "Togo", "code": "TGO", "lays": 5.97, "pred_lays": 4.83, "pri_net": 90.9, "sec_net": 41.0, "drop_off": 49.9, "gender_gap": 15.1, "oos": 507325, "oos_is_est": false, "female_oos_pct": 62.1, "enrol_year": 2017, "oos_year": 2017, "risk_score": 63.9}, {"country": "Liberia", "code": "LBR", "lays": 2.21, "pred_lays": 3.0, "pri_net": 38.4, "sec_net": 16.9, "drop_off": 21.4, "gender_gap": 3.2, "oos": 182065, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2014, "oos_year": 2014, "risk_score": 62.2}, {"country": "Sudan", "code": "SDN", "lays": 4.3, "pred_lays": 3.16, "pri_net": 58.7, "sec_net": 31.5, "drop_off": 27.2, "gender_gap": 1.5, "oos": 4659594, "oos_is_est": false, "female_oos_pct": 52.2, "enrol_year": 2011, "oos_year": 2011, "risk_score": 62.0}, {"country": "Eswatini", "code": "SWZ", "lays": 4.53, "pred_lays": 5.78, "pri_net": 84.2, "sec_net": 41.7, "drop_off": 42.4, "gender_gap": -10.7, "oos": 42391, "oos_is_est": false, "female_oos_pct": 52.6, "enrol_year": 2015, "oos_year": 2015, "risk_score": 61.7}, {"country": "Guatemala", "code": "GTM", "lays": 6.3, "pred_lays": 5.79, "pri_net": 86.9, "sec_net": 43.8, "drop_off": 43.1, "gender_gap": 1.6, "oos": 1312521, "oos_is_est": false, "female_oos_pct": 50.8, "enrol_year": 2018, "oos_year": 2018, "risk_score": 60.3}, {"country": "Senegal", "code": "SEN", "lays": 4.84, "pred_lays": 5.19, "pri_net": 75.4, "sec_net": 37.7, "drop_off": 37.7, "gender_gap": -3.5, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2017, "oos_year": null, "risk_score": 59.6}, {"country": "Myanmar", "code": "MMR", "lays": 6.79, "pred_lays": 5.78, "pri_net": 89.0, "sec_net": 45.1, "drop_off": 44.0, "gender_gap": -1.8, "oos": 1824113, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2010, "oos_year": 2018, "risk_score": 59.3}, {"country": "Papua New Guinea", "code": "PNG", "lays": 6.0, "pred_lays": 4.17, "pri_net": 73.6, "sec_net": 32.3, "drop_off": 41.3, "gender_gap": 6.2, "oos": 458849, "oos_is_est": false, "female_oos_pct": 58.4, "enrol_year": 2016, "oos_year": 2016, "risk_score": 58.8}, {"country": "Lesotho", "code": "LSO", "lays": 6.31, "pred_lays": 5.83, "pri_net": 90.6, "sec_net": 41.4, "drop_off": 49.2, "gender_gap": -17.3, "oos": 68886, "oos_is_est": false, "female_oos_pct": 41.5, "enrol_year": 2016, "oos_year": 2016, "risk_score": 58.7}, {"country": "Nicaragua", "code": "NIC", "lays": 6.75, "pred_lays": 5.83, "pri_net": 94.9, "sec_net": 48.5, "drop_off": 46.4, "gender_gap": -7.8, "oos": 165273, "oos_is_est": false, "female_oos_pct": 42.1, "enrol_year": 2010, "oos_year": 2010, "risk_score": 56.8}, {"country": "India", "code": "IND", "lays": 7.1, "pred_lays": 6.61, "pri_net": 92.3, "sec_net": 61.7, "drop_off": 30.6, "gender_gap": -1.5, "oos": 61173732, "oos_is_est": false, "female_oos_pct": 44.8, "enrol_year": 2013, "oos_year": 2013, "risk_score": 56.4}, {"country": "Honduras", "code": "HND", "lays": 6.13, "pred_lays": 5.23, "pri_net": 80.1, "sec_net": 43.8, "drop_off": 36.3, "gender_gap": -5.8, "oos": 619551, "oos_is_est": false, "female_oos_pct": 46.4, "enrol_year": 2017, "oos_year": 2019, "risk_score": 56.0}, {"country": "Pakistan", "code": "PAK", "lays": 5.08, "pred_lays": 3.4, "pri_net": 67.4, "sec_net": 37.3, "drop_off": 30.1, "gender_gap": 6.2, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2018, "oos_year": null, "risk_score": 54.3}, {"country": "Morocco", "code": "MAR", "lays": 6.32, "pred_lays": 7.01, "pri_net": 96.9, "sec_net": 63.5, "drop_off": 33.4, "gender_gap": 0.6, "oos": 682493, "oos_is_est": false, "female_oos_pct": 53.1, "enrol_year": 2017, "oos_year": 2019, "risk_score": 53.8}, {"country": "Comoros", "code": "COM", "lays": 5.13, "pred_lays": 6.31, "pri_net": 80.8, "sec_net": 50.4, "drop_off": 30.4, "gender_gap": -2.6, "oos": 61985, "oos_is_est": false, "female_oos_pct": 47.9, "enrol_year": 2018, "oos_year": 2018, "risk_score": 53.1}, {"country": "Ghana", "code": "GHA", "lays": 5.96, "pred_lays": 6.19, "pri_net": 86.2, "sec_net": 57.3, "drop_off": 28.9, "gender_gap": -1.2, "oos": 760252, "oos_is_est": false, "female_oos_pct": 45.0, "enrol_year": 2019, "oos_year": 2019, "risk_score": 53.0}, {"country": "Laos", "code": "LAO", "lays": 6.25, "pred_lays": 6.97, "pri_net": 91.5, "sec_net": 60.0, "drop_off": 31.4, "gender_gap": 1.3, "oos": 413079, "oos_is_est": false, "female_oos_pct": 51.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 52.1}, {"country": "Vanuatu", "code": "VUT", "lays": 5.62, "pred_lays": 6.35, "pri_net": 79.9, "sec_net": 49.0, "drop_off": 30.9, "gender_gap": -1.7, "oos": 10827, "oos_is_est": false, "female_oos_pct": 50.6, "enrol_year": 2015, "oos_year": 2015, "risk_score": 48.4}, {"country": "South Africa", "code": "ZAF", "lays": 5.6, "pred_lays": 7.2, "pri_net": 87.0, "sec_net": 72.0, "drop_off": 15.0, "gender_gap": -13.1, "oos": 1724567, "oos_is_est": false, "female_oos_pct": 46.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 48.2}, {"country": "Philippines", "code": "PHL", "lays": 7.49, "pred_lays": 6.51, "pri_net": 95.1, "sec_net": 65.7, "drop_off": 29.3, "gender_gap": -11.2, "oos": 1206755, "oos_is_est": false, "female_oos_pct": 37.9, "enrol_year": 2015, "oos_year": 2015, "risk_score": 47.6}, {"country": "East Timor", "code": "TLS", "lays": 6.29, "pred_lays": 6.99, "pri_net": 92.3, "sec_net": 62.8, "drop_off": 29.5, "gender_gap": -8.4, "oos": 41180, "oos_is_est": false, "female_oos_pct": 40.5, "enrol_year": 2018, "oos_year": 2019, "risk_score": 47.1}, {"country": "Panama", "code": "PAN", "lays": 6.48, "pred_lays": 6.84, "pri_net": 86.2, "sec_net": 63.8, "drop_off": 22.4, "gender_gap": -4.2, "oos": 176478, "oos_is_est": false, "female_oos_pct": 47.8, "enrol_year": 2017, "oos_year": 2017, "risk_score": 44.8}, {"country": "Dominican Republic", "code": "DOM", "lays": 6.56, "pred_lays": 6.6, "pri_net": 92.7, "sec_net": 70.7, "drop_off": 22.1, "gender_gap": -7.8, "oos": 205006, "oos_is_est": false, "female_oos_pct": 47.1, "enrol_year": 2018, "oos_year": 2019, "risk_score": 44.5}, {"country": "Paraguay", "code": "PRY", "lays": 6.98, "pred_lays": 6.58, "pri_net": 87.2, "sec_net": 65.9, "drop_off": 21.3, "gender_gap": -0.2, "oos": 256631, "oos_is_est": false, "female_oos_pct": 51.5, "enrol_year": 2012, "oos_year": 2012, "risk_score": 42.7}, {"country": "Indonesia", "code": "IDN", "lays": 7.83, "pred_lays": 8.63, "pri_net": 93.4, "sec_net": 78.8, "drop_off": 14.7, "gender_gap": -2.2, "oos": 6991253, "oos_is_est": false, "female_oos_pct": 50.0, "enrol_year": 2018, "oos_year": 2018, "risk_score": 40.9}, {"country": "Jordan", "code": "JOR", "lays": 7.67, "pred_lays": 6.87, "pri_net": 80.9, "sec_net": 62.6, "drop_off": 18.3, "gender_gap": -1.8, "oos": 705567, "oos_is_est": false, "female_oos_pct": 49.5, "enrol_year": 2018, "oos_year": 2019, "risk_score": 39.8}, {"country": "Marshall Islands", "code": "MHL", "lays": 5.66, "pred_lays": 6.52, "pri_net": 73.2, "sec_net": 55.9, "drop_off": 17.3, "gender_gap": -5.0, "oos": 5485, "oos_is_est": false, "female_oos_pct": 47.8, "enrol_year": 2016, "oos_year": 2019, "risk_score": 39.6}, {"country": "Bhutan", "code": "BTN", "lays": 6.33, "pred_lays": 7.07, "pri_net": 88.0, "sec_net": 70.3, "drop_off": 17.7, "gender_gap": -12.4, "oos": 22162, "oos_is_est": false, "female_oos_pct": 36.4, "enrol_year": 2018, "oos_year": 2018, "risk_score": 39.4}, {"country": "El Salvador", "code": "SLV", "lays": 7.64, "pred_lays": 6.9, "pri_net": 81.0, "sec_net": 61.8, "drop_off": 19.2, "gender_gap": -1.4, "oos": 282402, "oos_is_est": false, "female_oos_pct": 49.7, "enrol_year": 2018, "oos_year": 2018, "risk_score": 38.9}, {"country": "Malaysia", "code": "MYS", "lays": 8.89, "pred_lays": 7.01, "pri_net": 99.9, "sec_net": 74.7, "drop_off": 25.2, "gender_gap": -5.6, "oos": 821680, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2014, "oos_year": 2017, "risk_score": 38.7}, {"country": "Brazil", "code": "BRA", "lays": 7.87, "pred_lays": 8.79, "pri_net": 94.7, "sec_net": 81.7, "drop_off": 13.0, "gender_gap": -3.8, "oos": 2552313, "oos_is_est": false, "female_oos_pct": 44.6, "enrol_year": 2015, "oos_year": 2011, "risk_score": 38.2}, {"country": "Iran", "code": "IRN", "lays": 8.19, "pred_lays": 8.86, "pri_net": 97.9, "sec_net": 80.4, "drop_off": 17.5, "gender_gap": 5.0, "oos": 1028471, "oos_is_est": false, "female_oos_pct": 54.5, "enrol_year": 2012, "oos_year": 2017, "risk_score": 37.8}, {"country": "Tuvalu", "code": "TUV", "lays": 6.0, "pred_lays": 5.97, "pri_net": 76.1, "sec_net": 58.6, "drop_off": 17.5, "gender_gap": -9.6, "oos": 860, "oos_is_est": false, "female_oos_pct": 47.3, "enrol_year": 2016, "oos_year": 2019, "risk_score": 35.3}, {"country": "Colombia", "code": "COL", "lays": 8.62, "pred_lays": 8.49, "pri_net": 92.9, "sec_net": 77.5, "drop_off": 15.4, "gender_gap": -5.3, "oos": 635516, "oos_is_est": false, "female_oos_pct": 44.8, "enrol_year": 2018, "oos_year": 2018, "risk_score": 34.0}, {"country": "Jamaica", "code": "JAM", "lays": 7.06, "pred_lays": 7.82, "pri_net": 81.0, "sec_net": 74.0, "drop_off": 7.0, "gender_gap": -4.6, "oos": 94999, "oos_is_est": false, "female_oos_pct": 47.6, "enrol_year": 2018, "oos_year": 2019, "risk_score": 32.8}, {"country": "Peru", "code": "PER", "lays": 8.63, "pred_lays": 8.49, "pri_net": 92.7, "sec_net": 79.2, "drop_off": 13.5, "gender_gap": -1.6, "oos": 260640, "oos_is_est": false, "female_oos_pct": 70.3, "enrol_year": 2015, "oos_year": 2018, "risk_score": 31.5}, {"country": "Uruguay", "code": "URY", "lays": 8.55, "pred_lays": 8.94, "pri_net": 96.6, "sec_net": 76.7, "drop_off": 19.9, "gender_gap": -6.3, "oos": 18966, "oos_is_est": false, "female_oos_pct": 33.1, "enrol_year": 2014, "oos_year": 2017, "risk_score": 31.0}, {"country": "Sri Lanka", "code": "LKA", "lays": 8.46, "pred_lays": 9.17, "pri_net": 94.9, "sec_net": 85.3, "drop_off": 9.6, "gender_gap": -3.1, "oos": 222092, "oos_is_est": false, "female_oos_pct": 45.2, "enrol_year": 2011, "oos_year": 2018, "risk_score": 29.7}, {"country": "Palestine", "code": "PSE", "lays": 8.05, "pred_lays": 9.39, "pri_net": 94.8, "sec_net": 87.3, "drop_off": 7.5, "gender_gap": -7.9, "oos": 110006, "oos_is_est": false, "female_oos_pct": 34.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 29.2}, {"country": "Armenia", "code": "ARM", "lays": 7.99, "pred_lays": 10.14, "pri_net": 95.2, "sec_net": 87.8, "drop_off": 7.4, "gender_gap": -0.6, "oos": 44799, "oos_is_est": false, "female_oos_pct": 37.5, "enrol_year": 2011, "oos_year": 2019, "risk_score": 27.9}, {"country": "Moldova", "code": "MDA", "lays": 8.29, "pred_lays": 9.97, "pri_net": 86.3, "sec_net": 77.9, "drop_off": 8.4, "gender_gap": 0.7, "oos": 70875, "oos_is_est": false, "female_oos_pct": 50.4, "enrol_year": 2018, "oos_year": 2019, "risk_score": 27.9}, {"country": "Saudi Arabia", "code": "SAU", "lays": 7.89, "pred_lays": 10.41, "pri_net": 94.5, "sec_net": 96.3, "drop_off": -1.8, "gender_gap": 4.4, "oos": 155713, "oos_is_est": false, "female_oos_pct": 70.6, "enrol_year": 2018, "oos_year": 2016, "risk_score": 26.3}, {"country": "Nauru", "code": "NRU", "lays": 6.51, "pred_lays": 6.66, "pri_net": 80.2, "sec_net": 72.5, "drop_off": 7.7, "gender_gap": 8.6, "oos": 353, "oos_is_est": false, "female_oos_pct": 52.7, "enrol_year": 2012, "oos_year": 2016, "risk_score": 26.2}, {"country": "Romania", "code": "ROU", "lays": 8.37, "pred_lays": 9.92, "pri_net": 82.2, "sec_net": 82.9, "drop_off": -0.6, "gender_gap": -0.9, "oos": 370861, "oos_is_est": false, "female_oos_pct": 47.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 25.7}, {"country": "Costa Rica", "code": "CRI", "lays": 8.99, "pred_lays": 9.68, "pri_net": 96.3, "sec_net": 81.9, "drop_off": 14.4, "gender_gap": -3.9, "oos": 13659, "oos_is_est": false, "female_oos_pct": 39.5, "enrol_year": 2017, "oos_year": 2019, "risk_score": 25.6}, {"country": "Uzbekistan", "code": "UZB", "lays": 9.13, "pred_lays": 8.92, "pri_net": 94.1, "sec_net": 88.1, "drop_off": 6.0, "gender_gap": 0.6, "oos": 267326, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2014, "oos_year": 2019, "risk_score": 25.2}, {"country": "Azerbaijan", "code": "AZE", "lays": 8.28, "pred_lays": 10.35, "pri_net": 92.4, "sec_net": 88.5, "drop_off": 3.9, "gender_gap": 0.7, "oos": 57966, "oos_is_est": false, "female_oos_pct": 39.8, "enrol_year": 2018, "oos_year": 2019, "risk_score": 25.1}, {"country": "Turkey", "code": "TUR", "lays": 9.23, "pred_lays": 8.86, "pri_net": 87.9, "sec_net": 87.2, "drop_off": 0.7, "gender_gap": 2.3, "oos": 1521931, "oos_is_est": false, "female_oos_pct": 51.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 24.8}, {"country": "Saint Lucia", "code": "LCA", "lays": 8.48, "pred_lays": 8.86, "pri_net": 95.4, "sec_net": 81.3, "drop_off": 14.1, "gender_gap": -0.8, "oos": 2083, "oos_is_est": false, "female_oos_pct": 45.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 24.4}, {"country": "Oman", "code": "OMN", "lays": 8.64, "pred_lays": 9.59, "pri_net": 95.5, "sec_net": 89.7, "drop_off": 5.8, "gender_gap": 2.5, "oos": 28032, "oos_is_est": false, "female_oos_pct": 56.6, "enrol_year": 2011, "oos_year": 2018, "risk_score": 23.4}, {"country": "Albania", "code": "ALB", "lays": 8.95, "pred_lays": 9.11, "pri_net": 92.0, "sec_net": 84.4, "drop_off": 7.6, "gender_gap": -1.2, "oos": 31277, "oos_is_est": false, "female_oos_pct": 31.0, "enrol_year": 2013, "oos_year": 2019, "risk_score": 23.3}, {"country": "Georgia", "code": "GEO", "lays": 8.27, "pred_lays": 10.95, "pri_net": 97.9, "sec_net": 92.5, "drop_off": 5.4, "gender_gap": -2.1, "oos": 9354, "oos_is_est": false, "female_oos_pct": 25.5, "enrol_year": 2016, "oos_year": 2019, "risk_score": 23.0}, {"country": "Chile", "code": "CHL", "lays": 9.41, "pred_lays": 8.59, "pri_net": 94.7, "sec_net": 88.7, "drop_off": 6.1, "gender_gap": -2.4, "oos": 91430, "oos_is_est": false, "female_oos_pct": 53.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 22.4}, {"country": "Bulgaria", "code": "BGR", "lays": 8.69, "pred_lays": 9.52, "pri_net": 86.4, "sec_net": 89.0, "drop_off": -2.6, "gender_gap": 2.3, "oos": 103302, "oos_is_est": false, "female_oos_pct": 51.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 22.2}, {"country": "Ukraine", "code": "UKR", "lays": 9.87, "pred_lays": 10.19, "pri_net": 91.7, "sec_net": 85.7, "drop_off": 6.0, "gender_gap": -0.8, "oos": 258676, "oos_is_est": false, "female_oos_pct": 41.3, "enrol_year": 2014, "oos_year": 2014, "risk_score": 22.1}, {"country": "Montenegro", "code": "MNE", "lays": 8.91, "pred_lays": 9.26, "pri_net": 95.7, "sec_net": 89.4, "drop_off": 6.4, "gender_gap": -1.3, "oos": 5918, "oos_is_est": false, "female_oos_pct": 44.2, "enrol_year": 2017, "oos_year": 2019, "risk_score": 20.1}, {"country": "Bahrain", "code": "BHR", "lays": 9.29, "pred_lays": 9.42, "pri_net": 96.7, "sec_net": 90.4, "drop_off": 6.3, "gender_gap": -6.8, "oos": 11274, "oos_is_est": false, "female_oos_pct": 28.1, "enrol_year": 2018, "oos_year": 2019, "risk_score": 19.5}, {"country": "Saint Vincent and the Grenadines", "code": "VCT", "lays": 7.71, "pred_lays": 10.28, "pri_net": 90.4, "sec_net": 87.4, "drop_off": 3.0, "gender_gap": -2.3, "oos": 585, "oos_is_est": false, "female_oos_pct": 49.6, "enrol_year": 2014, "oos_year": 2017, "risk_score": 19.4}, {"country": "Switzerland", "code": "CHE", "lays": 10.93, "pred_lays": 8.54, "pri_net": 93.7, "sec_net": 81.1, "drop_off": 12.6, "gender_gap": 2.1, "oos": 65832, "oos_is_est": false, "female_oos_pct": 54.1, "enrol_year": 2012, "oos_year": 2018, "risk_score": 19.0}, {"country": "Luxembourg", "code": "LUX", "lays": 9.8, "pred_lays": 8.93, "pri_net": 94.9, "sec_net": 84.5, "drop_off": 10.4, "gender_gap": -3.8, "oos": 6537, "oos_is_est": false, "female_oos_pct": 47.3, "enrol_year": 2015, "oos_year": 2018, "risk_score": 18.8}, {"country": "United States", "code": "USA", "lays": 10.56, "pred_lays": 10.75, "pri_net": 94.6, "sec_net": 92.5, "drop_off": 2.2, "gender_gap": -1.1, "oos": 634451, "oos_is_est": false, "female_oos_pct": 45.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 18.6}, {"country": "Antigua and Barbuda", "code": "ATG", "lays": 8.44, "pred_lays": 8.9, "pri_net": 94.2, "sec_net": 87.7, "drop_off": 6.5, "gender_gap": 2.2, "oos": 496, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 18.0}, {"country": "Germany", "code": "DEU", "lays": 11.03, "pred_lays": 8.87, "pri_net": 90.4, "sec_net": 85.5, "drop_off": 5.0, "gender_gap": 0.4, "oos": 584808, "oos_is_est": false, "female_oos_pct": 46.7, "enrol_year": 2016, "oos_year": 2018, "risk_score": 18.0}, {"country": "Greece", "code": "GRC", "lays": 9.96, "pred_lays": 11.11, "pri_net": 98.2, "sec_net": 93.3, "drop_off": 4.9, "gender_gap": 1.4, "oos": 37796, "oos_is_est": false, "female_oos_pct": 55.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 17.9}, {"country": "Serbia", "code": "SRB", "lays": 9.75, "pred_lays": 10.64, "pri_net": 94.6, "sec_net": 92.1, "drop_off": 2.5, "gender_gap": -0.9, "oos": 45473, "oos_is_est": false, "female_oos_pct": 44.9, "enrol_year": 2018, "oos_year": 2019, "risk_score": 17.8}, {"country": "Italy", "code": "ITA", "lays": 10.45, "pred_lays": 10.89, "pri_net": 95.6, "sec_net": 94.7, "drop_off": 1.0, "gender_gap": -1.2, "oos": 279576, "oos_is_est": false, "female_oos_pct": 47.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 17.0}, {"country": "Slovakia", "code": "SVK", "lays": 9.8, "pred_lays": 9.49, "pri_net": 83.1, "sec_net": 84.8, "drop_off": -1.7, "gender_gap": -1.1, "oos": 46056, "oos_is_est": false, "female_oos_pct": 48.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 16.2}, {"country": "Hungary", "code": "HUN", "lays": 10.27, "pred_lays": 10.81, "pri_net": 90.8, "sec_net": 89.3, "drop_off": 1.5, "gender_gap": -0.5, "oos": 76683, "oos_is_est": false, "female_oos_pct": 48.2, "enrol_year": 2017, "oos_year": 2018, "risk_score": 15.9}, {"country": "Spain", "code": "ESP", "lays": 10.51, "pred_lays": 11.17, "pri_net": 97.3, "sec_net": 96.9, "drop_off": 0.4, "gender_gap": -1.7, "oos": 118762, "oos_is_est": false, "female_oos_pct": 40.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 15.0}, {"country": "Denmark", "code": "DNK", "lays": 11.1, "pred_lays": 9.85, "pri_net": 98.4, "sec_net": 89.5, "drop_off": 8.9, "gender_gap": -3.7, "oos": 25708, "oos_is_est": false, "female_oos_pct": 43.9, "enrol_year": 2015, "oos_year": 2018, "risk_score": 14.7}, {"country": "France", "code": "FRA", "lays": 11.27, "pred_lays": 11.05, "pri_net": 98.8, "sec_net": 94.0, "drop_off": 4.9, "gender_gap": -1.4, "oos": 144099, "oos_is_est": false, "female_oos_pct": 42.7, "enrol_year": 2016, "oos_year": 2018, "risk_score": 14.6}, {"country": "Russia", "code": "RUS", "lays": 10.9, "pred_lays": 10.56, "pri_net": 94.4, "sec_net": 93.1, "drop_off": 1.3, "gender_gap": -0.4, "oos": 109649, "oos_is_est": false, "female_oos_pct": 44.2, "enrol_year": 2014, "oos_year": 2018, "risk_score": 13.8}, {"country": "Australia", "code": "AUS", "lays": 11.22, "pred_lays": 9.7, "pri_net": 96.4, "sec_net": 92.3, "drop_off": 4.1, "gender_gap": -0.8, "oos": 85603, "oos_is_est": false, "female_oos_pct": 44.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 13.5}, {"country": "Croatia", "code": "HRV", "lays": 10.45, "pred_lays": 10.5, "pri_net": 87.6, "sec_net": 94.4, "drop_off": -6.7, "gender_gap": -2.7, "oos": 28304, "oos_is_est": false, "female_oos_pct": 34.5, "enrol_year": 2011, "oos_year": 2018, "risk_score": 12.7}, {"country": "Iceland", "code": "ISL", "lays": 10.72, "pred_lays": 10.29, "pri_net": 99.5, "sec_net": 90.0, "drop_off": 9.4, "gender_gap": -2.5, "oos": 2260, "oos_is_est": false, "female_oos_pct": 42.2, "enrol_year": 2016, "oos_year": 2018, "risk_score": 12.6}, {"country": "United Kingdom", "code": "GBR", "lays": 11.54, "pred_lays": 11.1, "pri_net": 99.5, "sec_net": 97.1, "drop_off": 2.4, "gender_gap": -0.2, "oos": 162719, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 12.3}, {"country": "Poland", "code": "POL", "lays": 11.37, "pred_lays": 10.78, "pri_net": 95.8, "sec_net": 94.1, "drop_off": 1.7, "gender_gap": -0.3, "oos": 111932, "oos_is_est": false, "female_oos_pct": 50.2, "enrol_year": 2017, "oos_year": 2018, "risk_score": 12.0}, {"country": "Austria", "code": "AUT", "lays": 10.91, "pred_lays": 9.62, "pri_net": 88.9, "sec_net": 87.4, "drop_off": 1.5, "gender_gap": -0.3, "oos": 35063, "oos_is_est": false, "female_oos_pct": 45.3, "enrol_year": 2016, "oos_year": 2018, "risk_score": 11.9}, {"country": "Norway", "code": "NOR", "lays": 11.23, "pred_lays": 11.23, "pri_net": 99.8, "sec_net": 95.4, "drop_off": 4.5, "gender_gap": -0.4, "oos": 15843, "oos_is_est": false, "female_oos_pct": 48.4, "enrol_year": 2014, "oos_year": 2018, "risk_score": 10.9}, {"country": "Netherlands", "code": "NLD", "lays": 11.54, "pred_lays": 10.03, "pri_net": 98.7, "sec_net": 93.2, "drop_off": 5.5, "gender_gap": -1.1, "oos": 21593, "oos_is_est": false, "female_oos_pct": 26.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.7}, {"country": "Belgium", "code": "BEL", "lays": 11.18, "pred_lays": 11.29, "pri_net": 98.8, "sec_net": 94.9, "drop_off": 3.8, "gender_gap": -0.3, "oos": 13833, "oos_is_est": false, "female_oos_pct": 46.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.5}, {"country": "South Korea", "code": "KOR", "lays": 11.68, "pred_lays": 10.68, "pri_net": 97.3, "sec_net": 98.0, "drop_off": -0.7, "gender_gap": 0.4, "oos": 125018, "oos_is_est": false, "female_oos_pct": 50.8, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.0}, {"country": "Belarus", "code": "BLR", "lays": 10.78, "pred_lays": 11.02, "pri_net": 94.9, "sec_net": 95.7, "drop_off": -0.7, "gender_gap": -1.1, "oos": 12686, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2018, "oos_year": 2018, "risk_score": 9.9}, {"country": "Macao", "code": "MAC", "lays": 11.57, "pred_lays": 9.27, "pri_net": 96.4, "sec_net": 86.5, "drop_off": 9.9, "gender_gap": -3.9, "oos": 2342, "oos_is_est": false, "female_oos_pct": 41.7, "enrol_year": 2018, "oos_year": 2019, "risk_score": 9.3}, {"country": "Czechia", "code": "CZE", "lays": 11.12, "pred_lays": 9.72, "pri_net": 88.2, "sec_net": 88.9, "drop_off": -0.7, "gender_gap": -1.9, "oos": 18394, "oos_is_est": false, "female_oos_pct": 45.9, "enrol_year": 2014, "oos_year": 2018, "risk_score": 9.2}, {"country": "Latvia", "code": "LVA", "lays": 10.98, "pred_lays": 10.77, "pri_net": 96.3, "sec_net": 93.8, "drop_off": 2.5, "gender_gap": -2.2, "oos": 4185, "oos_is_est": false, "female_oos_pct": 36.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 8.7}, {"country": "New Zealand", "code": "NZL", "lays": 11.39, "pred_lays": 11.41, "pri_net": 98.5, "sec_net": 96.1, "drop_off": 2.4, "gender_gap": -1.7, "oos": 8391, "oos_is_est": false, "female_oos_pct": 24.8, "enrol_year": 2016, "oos_year": 2018, "risk_score": 8.0}, {"country": "Portugal", "code": "PRT", "lays": 11.31, "pred_lays": 10.69, "pri_net": 97.6, "sec_net": 94.7, "drop_off": 2.9, "gender_gap": -1.3, "oos": 5326, "oos_is_est": false, "female_oos_pct": 93.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.9}, {"country": "Cyprus", "code": "CYP", "lays": 10.92, "pred_lays": 11.34, "pri_net": 97.5, "sec_net": 95.3, "drop_off": 2.2, "gender_gap": -0.1, "oos": 2253, "oos_is_est": false, "female_oos_pct": 59.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.7}, {"country": "Finland", "code": "FIN", "lays": 11.74, "pred_lays": 11.22, "pri_net": 98.6, "sec_net": 96.1, "drop_off": 2.5, "gender_gap": -0.6, "oos": 11564, "oos_is_est": false, "female_oos_pct": 53.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.2}, {"country": "Slovenia", "code": "SVN", "lays": 11.37, "pred_lays": 11.2, "pri_net": 98.2, "sec_net": 94.8, "drop_off": 3.4, "gender_gap": -1.5, "oos": 2529, "oos_is_est": false, "female_oos_pct": 33.3, "enrol_year": 2014, "oos_year": 2018, "risk_score": 6.7}, {"country": "Estonia", "code": "EST", "lays": 11.72, "pred_lays": 10.51, "pri_net": 93.7, "sec_net": 94.4, "drop_off": -0.7, "gender_gap": -2.2, "oos": 2809, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 3.5}];
-    const METRICS = {"n_countries": 110, "cv_r2": 0.849, "cv_mae_years": 0.82, "feature_importance": {"pri_net": 0.038, "sec_net": 0.886, "pri_to_sec_drop": 0.026, "sec_gender_gap": 0.025, "no_edu_filled": 0.026}, "r_drop_vs_lays": -0.81, "lays_per_sec_point": 0.094};
+<footer class="wrap">
+  Built for the 10Alytics Hackathon 2026, Education track (SDG 12). Code, data and notebook: <a href="https://github.com/klntxo/eduscope">github.com/klntxo/eduscope</a>
+</footer>
 
-    const BENCH_LAYS = 10.8; // high-income countries average LAYS, 2020 (from the LAYS file)
-    const selectEl = document.getElementById('countrySelect');
-    const closeSlider = document.getElementById('closeSlider');
-    const searchInput = document.getElementById('searchInput');
-    const leaderboardBody = document.getElementById('leaderboardBody');
-    const chatMessages = document.getElementById('chatMessages');
-    const chatForm = document.getElementById('chatForm');
-    const chatInput = document.getElementById('chatInput');
+<article id="brief" aria-hidden="true"></article>
 
-    let currentCountry = DATA[0];
-    let chartInstance = null;
+<script>
+const DATA = [{"country": "Mozambique", "code": "MOZ", "lays": 4.47, "pred_lays": 4.06, "pri_net": 91.5, "sec_net": 19.3, "drop_off": 72.2, "gender_gap": -0.1, "oos": 2148321, "oos_is_est": false, "female_oos_pct": 56.8, "enrol_year": 2015, "oos_year": 2015, "risk_score": 84.9}, {"country": "Chad", "code": "TCD", "lays": 2.83, "pred_lays": 3.64, "pri_net": 73.1, "sec_net": 18.8, "drop_off": 54.3, "gender_gap": 13.1, "oos": 2513503, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2016, "oos_year": 2019, "risk_score": 82.2}, {"country": "Angola", "code": "AGO", "lays": 4.23, "pred_lays": 3.64, "pri_net": 75.8, "sec_net": 11.3, "drop_off": 64.5, "gender_gap": 2.4, "oos": 2400425, "oos_is_est": false, "female_oos_pct": 61.2, "enrol_year": 2010, "oos_year": 2010, "risk_score": 81.9}, {"country": "Central African Republic", "code": "CAF", "lays": 2.7, "pred_lays": 3.59, "pri_net": 66.3, "sec_net": 13.6, "drop_off": 52.7, "gender_gap": 8.4, "oos": 738377, "oos_is_est": false, "female_oos_pct": 57.9, "enrol_year": 2012, "oos_year": 2012, "risk_score": 79.8}, {"country": "Niger", "code": "NER", "lays": 2.68, "pred_lays": 3.03, "pri_net": 65.0, "sec_net": 20.0, "drop_off": 45.0, "gender_gap": 5.9, "oos": 3615014, "oos_is_est": false, "female_oos_pct": 53.2, "enrol_year": 2017, "oos_year": 2017, "risk_score": 78.2}, {"country": "Ethiopia", "code": "ETH", "lays": 4.35, "pred_lays": 4.58, "pri_net": 84.6, "sec_net": 30.8, "drop_off": 53.8, "gender_gap": 1.0, "oos": 10300638, "oos_is_est": false, "female_oos_pct": 53.2, "enrol_year": 2015, "oos_year": 2015, "risk_score": 77.8}, {"country": "Rwanda", "code": "RWA", "lays": 3.93, "pred_lays": 5.4, "pri_net": 94.8, "sec_net": 35.9, "drop_off": 58.9, "gender_gap": -5.9, "oos": 547276, "oos_is_est": false, "female_oos_pct": 48.2, "enrol_year": 2018, "oos_year": 2019, "risk_score": 77.6}, {"country": "Burundi", "code": "BDI", "lays": 5.16, "pred_lays": 4.34, "pri_net": 92.8, "sec_net": 27.5, "drop_off": 65.3, "gender_gap": -7.0, "oos": 837733, "oos_is_est": false, "female_oos_pct": 46.0, "enrol_year": 2018, "oos_year": 2019, "risk_score": 76.6}, {"country": "Sierra Leone", "code": "SLE", "lays": 4.85, "pred_lays": 4.57, "pri_net": 95.1, "sec_net": 32.5, "drop_off": 62.6, "gender_gap": 2.3, "oos": 719750, "oos_is_est": false, "female_oos_pct": 49.2, "enrol_year": 2015, "oos_year": 2018, "risk_score": 76.2}, {"country": "Burkina Faso", "code": "BFA", "lays": 4.53, "pred_lays": 4.09, "pri_net": 78.6, "sec_net": 31.0, "drop_off": 47.6, "gender_gap": -1.4, "oos": 2505385, "oos_is_est": false, "female_oos_pct": 48.4, "enrol_year": 2018, "oos_year": 2019, "risk_score": 71.3}, {"country": "Cote d'Ivoire", "code": "CIV", "lays": 4.81, "pred_lays": 5.71, "pri_net": 90.3, "sec_net": 40.2, "drop_off": 50.1, "gender_gap": 10.3, "oos": 2241829, "oos_is_est": false, "female_oos_pct": 57.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 71.3}, {"country": "Tanzania", "code": "TZA", "lays": 4.48, "pred_lays": 4.22, "pri_net": 81.3, "sec_net": 26.6, "drop_off": 54.8, "gender_gap": -1.5, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2018, "oos_year": null, "risk_score": 70.5}, {"country": "Mauritania", "code": "MRT", "lays": 4.23, "pred_lays": 4.72, "pri_net": 79.6, "sec_net": 31.0, "drop_off": 48.6, "gender_gap": -1.5, "oos": 430249, "oos_is_est": false, "female_oos_pct": 46.0, "enrol_year": 2018, "oos_year": 2019, "risk_score": 70.2}, {"country": "Mali", "code": "MLI", "lays": 2.58, "pred_lays": 3.72, "pri_net": 58.9, "sec_net": 29.9, "drop_off": 29.0, "gender_gap": 6.1, "oos": 2954880, "oos_is_est": false, "female_oos_pct": 52.6, "enrol_year": 2018, "oos_year": 2018, "risk_score": 69.5}, {"country": "South Sudan", "code": "SSD", "lays": 2.51, "pred_lays": 3.09, "pri_net": 35.2, "sec_net": 5.5, "drop_off": 29.7, "gender_gap": 2.0, "oos": 2003570, "oos_is_est": false, "female_oos_pct": 54.3, "enrol_year": 2015, "oos_year": 2015, "risk_score": 69.5}, {"country": "Guinea", "code": "GIN", "lays": 4.57, "pred_lays": 4.28, "pri_net": 76.9, "sec_net": 32.2, "drop_off": 44.7, "gender_gap": 13.2, "oos": 1432010, "oos_is_est": false, "female_oos_pct": 58.8, "enrol_year": 2014, "oos_year": 2014, "risk_score": 68.6}, {"country": "Cameroon", "code": "CMR", "lays": 5.29, "pred_lays": 6.02, "pri_net": 94.5, "sec_net": 46.0, "drop_off": 48.5, "gender_gap": 5.9, "oos": 1697032, "oos_is_est": false, "female_oos_pct": 59.0, "enrol_year": 2016, "oos_year": 2015, "risk_score": 68.0}, {"country": "Yemen", "code": "YEM", "lays": 4.18, "pred_lays": 5.69, "pri_net": 84.1, "sec_net": 47.5, "drop_off": 36.6, "gender_gap": 14.5, "oos": 2211633, "oos_is_est": false, "female_oos_pct": 61.2, "enrol_year": 2016, "oos_year": 2016, "risk_score": 66.5}, {"country": "Togo", "code": "TGO", "lays": 5.97, "pred_lays": 4.83, "pri_net": 90.9, "sec_net": 41.0, "drop_off": 49.9, "gender_gap": 15.1, "oos": 507325, "oos_is_est": false, "female_oos_pct": 62.1, "enrol_year": 2017, "oos_year": 2017, "risk_score": 63.9}, {"country": "Liberia", "code": "LBR", "lays": 2.21, "pred_lays": 3.0, "pri_net": 38.4, "sec_net": 16.9, "drop_off": 21.4, "gender_gap": 3.2, "oos": 182065, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2014, "oos_year": 2014, "risk_score": 62.2}, {"country": "Sudan", "code": "SDN", "lays": 4.3, "pred_lays": 3.16, "pri_net": 58.7, "sec_net": 31.5, "drop_off": 27.2, "gender_gap": 1.5, "oos": 4659594, "oos_is_est": false, "female_oos_pct": 52.2, "enrol_year": 2011, "oos_year": 2011, "risk_score": 62.0}, {"country": "Eswatini", "code": "SWZ", "lays": 4.53, "pred_lays": 5.78, "pri_net": 84.2, "sec_net": 41.7, "drop_off": 42.4, "gender_gap": -10.7, "oos": 42391, "oos_is_est": false, "female_oos_pct": 52.6, "enrol_year": 2015, "oos_year": 2015, "risk_score": 61.7}, {"country": "Guatemala", "code": "GTM", "lays": 6.3, "pred_lays": 5.79, "pri_net": 86.9, "sec_net": 43.8, "drop_off": 43.1, "gender_gap": 1.6, "oos": 1312521, "oos_is_est": false, "female_oos_pct": 50.8, "enrol_year": 2018, "oos_year": 2018, "risk_score": 60.3}, {"country": "Senegal", "code": "SEN", "lays": 4.84, "pred_lays": 5.19, "pri_net": 75.4, "sec_net": 37.7, "drop_off": 37.7, "gender_gap": -3.5, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2017, "oos_year": null, "risk_score": 59.6}, {"country": "Myanmar", "code": "MMR", "lays": 6.79, "pred_lays": 5.78, "pri_net": 89.0, "sec_net": 45.1, "drop_off": 44.0, "gender_gap": -1.8, "oos": 1824113, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2010, "oos_year": 2018, "risk_score": 59.3}, {"country": "Papua New Guinea", "code": "PNG", "lays": 6.0, "pred_lays": 4.17, "pri_net": 73.6, "sec_net": 32.3, "drop_off": 41.3, "gender_gap": 6.2, "oos": 458849, "oos_is_est": false, "female_oos_pct": 58.4, "enrol_year": 2016, "oos_year": 2016, "risk_score": 58.8}, {"country": "Lesotho", "code": "LSO", "lays": 6.31, "pred_lays": 5.83, "pri_net": 90.6, "sec_net": 41.4, "drop_off": 49.2, "gender_gap": -17.3, "oos": 68886, "oos_is_est": false, "female_oos_pct": 41.5, "enrol_year": 2016, "oos_year": 2016, "risk_score": 58.7}, {"country": "Nicaragua", "code": "NIC", "lays": 6.75, "pred_lays": 5.83, "pri_net": 94.9, "sec_net": 48.5, "drop_off": 46.4, "gender_gap": -7.8, "oos": 165273, "oos_is_est": false, "female_oos_pct": 42.1, "enrol_year": 2010, "oos_year": 2010, "risk_score": 56.8}, {"country": "India", "code": "IND", "lays": 7.1, "pred_lays": 6.61, "pri_net": 92.3, "sec_net": 61.7, "drop_off": 30.6, "gender_gap": -1.5, "oos": 61173732, "oos_is_est": false, "female_oos_pct": 44.8, "enrol_year": 2013, "oos_year": 2013, "risk_score": 56.4}, {"country": "Honduras", "code": "HND", "lays": 6.13, "pred_lays": 5.23, "pri_net": 80.1, "sec_net": 43.8, "drop_off": 36.3, "gender_gap": -5.8, "oos": 619551, "oos_is_est": false, "female_oos_pct": 46.4, "enrol_year": 2017, "oos_year": 2019, "risk_score": 56.0}, {"country": "Pakistan", "code": "PAK", "lays": 5.08, "pred_lays": 3.4, "pri_net": 67.4, "sec_net": 37.3, "drop_off": 30.1, "gender_gap": 6.2, "oos": 125018, "oos_is_est": true, "female_oos_pct": null, "enrol_year": 2018, "oos_year": null, "risk_score": 54.3}, {"country": "Morocco", "code": "MAR", "lays": 6.32, "pred_lays": 7.01, "pri_net": 96.9, "sec_net": 63.5, "drop_off": 33.4, "gender_gap": 0.6, "oos": 682493, "oos_is_est": false, "female_oos_pct": 53.1, "enrol_year": 2017, "oos_year": 2019, "risk_score": 53.8}, {"country": "Comoros", "code": "COM", "lays": 5.13, "pred_lays": 6.31, "pri_net": 80.8, "sec_net": 50.4, "drop_off": 30.4, "gender_gap": -2.6, "oos": 61985, "oos_is_est": false, "female_oos_pct": 47.9, "enrol_year": 2018, "oos_year": 2018, "risk_score": 53.1}, {"country": "Ghana", "code": "GHA", "lays": 5.96, "pred_lays": 6.19, "pri_net": 86.2, "sec_net": 57.3, "drop_off": 28.9, "gender_gap": -1.2, "oos": 760252, "oos_is_est": false, "female_oos_pct": 45.0, "enrol_year": 2019, "oos_year": 2019, "risk_score": 53.0}, {"country": "Laos", "code": "LAO", "lays": 6.25, "pred_lays": 6.97, "pri_net": 91.5, "sec_net": 60.0, "drop_off": 31.4, "gender_gap": 1.3, "oos": 413079, "oos_is_est": false, "female_oos_pct": 51.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 52.1}, {"country": "Vanuatu", "code": "VUT", "lays": 5.62, "pred_lays": 6.35, "pri_net": 79.9, "sec_net": 49.0, "drop_off": 30.9, "gender_gap": -1.7, "oos": 10827, "oos_is_est": false, "female_oos_pct": 50.6, "enrol_year": 2015, "oos_year": 2015, "risk_score": 48.4}, {"country": "South Africa", "code": "ZAF", "lays": 5.6, "pred_lays": 7.2, "pri_net": 87.0, "sec_net": 72.0, "drop_off": 15.0, "gender_gap": -13.1, "oos": 1724567, "oos_is_est": false, "female_oos_pct": 46.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 48.2}, {"country": "Philippines", "code": "PHL", "lays": 7.49, "pred_lays": 6.51, "pri_net": 95.1, "sec_net": 65.7, "drop_off": 29.3, "gender_gap": -11.2, "oos": 1206755, "oos_is_est": false, "female_oos_pct": 37.9, "enrol_year": 2015, "oos_year": 2015, "risk_score": 47.6}, {"country": "East Timor", "code": "TLS", "lays": 6.29, "pred_lays": 6.99, "pri_net": 92.3, "sec_net": 62.8, "drop_off": 29.5, "gender_gap": -8.4, "oos": 41180, "oos_is_est": false, "female_oos_pct": 40.5, "enrol_year": 2018, "oos_year": 2019, "risk_score": 47.1}, {"country": "Panama", "code": "PAN", "lays": 6.48, "pred_lays": 6.84, "pri_net": 86.2, "sec_net": 63.8, "drop_off": 22.4, "gender_gap": -4.2, "oos": 176478, "oos_is_est": false, "female_oos_pct": 47.8, "enrol_year": 2017, "oos_year": 2017, "risk_score": 44.8}, {"country": "Dominican Republic", "code": "DOM", "lays": 6.56, "pred_lays": 6.6, "pri_net": 92.7, "sec_net": 70.7, "drop_off": 22.1, "gender_gap": -7.8, "oos": 205006, "oos_is_est": false, "female_oos_pct": 47.1, "enrol_year": 2018, "oos_year": 2019, "risk_score": 44.5}, {"country": "Paraguay", "code": "PRY", "lays": 6.98, "pred_lays": 6.58, "pri_net": 87.2, "sec_net": 65.9, "drop_off": 21.3, "gender_gap": -0.2, "oos": 256631, "oos_is_est": false, "female_oos_pct": 51.5, "enrol_year": 2012, "oos_year": 2012, "risk_score": 42.7}, {"country": "Indonesia", "code": "IDN", "lays": 7.83, "pred_lays": 8.63, "pri_net": 93.4, "sec_net": 78.8, "drop_off": 14.7, "gender_gap": -2.2, "oos": 6991253, "oos_is_est": false, "female_oos_pct": 50.0, "enrol_year": 2018, "oos_year": 2018, "risk_score": 40.9}, {"country": "Jordan", "code": "JOR", "lays": 7.67, "pred_lays": 6.87, "pri_net": 80.9, "sec_net": 62.6, "drop_off": 18.3, "gender_gap": -1.8, "oos": 705567, "oos_is_est": false, "female_oos_pct": 49.5, "enrol_year": 2018, "oos_year": 2019, "risk_score": 39.8}, {"country": "Marshall Islands", "code": "MHL", "lays": 5.66, "pred_lays": 6.52, "pri_net": 73.2, "sec_net": 55.9, "drop_off": 17.3, "gender_gap": -5.0, "oos": 5485, "oos_is_est": false, "female_oos_pct": 47.8, "enrol_year": 2016, "oos_year": 2019, "risk_score": 39.6}, {"country": "Bhutan", "code": "BTN", "lays": 6.33, "pred_lays": 7.07, "pri_net": 88.0, "sec_net": 70.3, "drop_off": 17.7, "gender_gap": -12.4, "oos": 22162, "oos_is_est": false, "female_oos_pct": 36.4, "enrol_year": 2018, "oos_year": 2018, "risk_score": 39.4}, {"country": "El Salvador", "code": "SLV", "lays": 7.64, "pred_lays": 6.9, "pri_net": 81.0, "sec_net": 61.8, "drop_off": 19.2, "gender_gap": -1.4, "oos": 282402, "oos_is_est": false, "female_oos_pct": 49.7, "enrol_year": 2018, "oos_year": 2018, "risk_score": 38.9}, {"country": "Malaysia", "code": "MYS", "lays": 8.89, "pred_lays": 7.01, "pri_net": 99.9, "sec_net": 74.7, "drop_off": 25.2, "gender_gap": -5.6, "oos": 821680, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2014, "oos_year": 2017, "risk_score": 38.7}, {"country": "Brazil", "code": "BRA", "lays": 7.87, "pred_lays": 8.79, "pri_net": 94.7, "sec_net": 81.7, "drop_off": 13.0, "gender_gap": -3.8, "oos": 2552313, "oos_is_est": false, "female_oos_pct": 44.6, "enrol_year": 2015, "oos_year": 2011, "risk_score": 38.2}, {"country": "Iran", "code": "IRN", "lays": 8.19, "pred_lays": 8.86, "pri_net": 97.9, "sec_net": 80.4, "drop_off": 17.5, "gender_gap": 5.0, "oos": 1028471, "oos_is_est": false, "female_oos_pct": 54.5, "enrol_year": 2012, "oos_year": 2017, "risk_score": 37.8}, {"country": "Tuvalu", "code": "TUV", "lays": 6.0, "pred_lays": 5.97, "pri_net": 76.1, "sec_net": 58.6, "drop_off": 17.5, "gender_gap": -9.6, "oos": 860, "oos_is_est": false, "female_oos_pct": 47.3, "enrol_year": 2016, "oos_year": 2019, "risk_score": 35.3}, {"country": "Colombia", "code": "COL", "lays": 8.62, "pred_lays": 8.49, "pri_net": 92.9, "sec_net": 77.5, "drop_off": 15.4, "gender_gap": -5.3, "oos": 635516, "oos_is_est": false, "female_oos_pct": 44.8, "enrol_year": 2018, "oos_year": 2018, "risk_score": 34.0}, {"country": "Jamaica", "code": "JAM", "lays": 7.06, "pred_lays": 7.82, "pri_net": 81.0, "sec_net": 74.0, "drop_off": 7.0, "gender_gap": -4.6, "oos": 94999, "oos_is_est": false, "female_oos_pct": 47.6, "enrol_year": 2018, "oos_year": 2019, "risk_score": 32.8}, {"country": "Peru", "code": "PER", "lays": 8.63, "pred_lays": 8.49, "pri_net": 92.7, "sec_net": 79.2, "drop_off": 13.5, "gender_gap": -1.6, "oos": 260640, "oos_is_est": false, "female_oos_pct": 70.3, "enrol_year": 2015, "oos_year": 2018, "risk_score": 31.5}, {"country": "Uruguay", "code": "URY", "lays": 8.55, "pred_lays": 8.94, "pri_net": 96.6, "sec_net": 76.7, "drop_off": 19.9, "gender_gap": -6.3, "oos": 18966, "oos_is_est": false, "female_oos_pct": 33.1, "enrol_year": 2014, "oos_year": 2017, "risk_score": 31.0}, {"country": "Sri Lanka", "code": "LKA", "lays": 8.46, "pred_lays": 9.17, "pri_net": 94.9, "sec_net": 85.3, "drop_off": 9.6, "gender_gap": -3.1, "oos": 222092, "oos_is_est": false, "female_oos_pct": 45.2, "enrol_year": 2011, "oos_year": 2018, "risk_score": 29.7}, {"country": "Palestine", "code": "PSE", "lays": 8.05, "pred_lays": 9.39, "pri_net": 94.8, "sec_net": 87.3, "drop_off": 7.5, "gender_gap": -7.9, "oos": 110006, "oos_is_est": false, "female_oos_pct": 34.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 29.2}, {"country": "Armenia", "code": "ARM", "lays": 7.99, "pred_lays": 10.14, "pri_net": 95.2, "sec_net": 87.8, "drop_off": 7.4, "gender_gap": -0.6, "oos": 44799, "oos_is_est": false, "female_oos_pct": 37.5, "enrol_year": 2011, "oos_year": 2019, "risk_score": 27.9}, {"country": "Moldova", "code": "MDA", "lays": 8.29, "pred_lays": 9.97, "pri_net": 86.3, "sec_net": 77.9, "drop_off": 8.4, "gender_gap": 0.7, "oos": 70875, "oos_is_est": false, "female_oos_pct": 50.4, "enrol_year": 2018, "oos_year": 2019, "risk_score": 27.9}, {"country": "Saudi Arabia", "code": "SAU", "lays": 7.89, "pred_lays": 10.41, "pri_net": 94.5, "sec_net": 96.3, "drop_off": -1.8, "gender_gap": 4.4, "oos": 155713, "oos_is_est": false, "female_oos_pct": 70.6, "enrol_year": 2018, "oos_year": 2016, "risk_score": 26.3}, {"country": "Nauru", "code": "NRU", "lays": 6.51, "pred_lays": 6.66, "pri_net": 80.2, "sec_net": 72.5, "drop_off": 7.7, "gender_gap": 8.6, "oos": 353, "oos_is_est": false, "female_oos_pct": 52.7, "enrol_year": 2012, "oos_year": 2016, "risk_score": 26.2}, {"country": "Romania", "code": "ROU", "lays": 8.37, "pred_lays": 9.92, "pri_net": 82.2, "sec_net": 82.9, "drop_off": -0.6, "gender_gap": -0.9, "oos": 370861, "oos_is_est": false, "female_oos_pct": 47.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 25.7}, {"country": "Costa Rica", "code": "CRI", "lays": 8.99, "pred_lays": 9.68, "pri_net": 96.3, "sec_net": 81.9, "drop_off": 14.4, "gender_gap": -3.9, "oos": 13659, "oos_is_est": false, "female_oos_pct": 39.5, "enrol_year": 2017, "oos_year": 2019, "risk_score": 25.6}, {"country": "Uzbekistan", "code": "UZB", "lays": 9.13, "pred_lays": 8.92, "pri_net": 94.1, "sec_net": 88.1, "drop_off": 6.0, "gender_gap": 0.6, "oos": 267326, "oos_is_est": false, "female_oos_pct": 58.6, "enrol_year": 2014, "oos_year": 2019, "risk_score": 25.2}, {"country": "Azerbaijan", "code": "AZE", "lays": 8.28, "pred_lays": 10.35, "pri_net": 92.4, "sec_net": 88.5, "drop_off": 3.9, "gender_gap": 0.7, "oos": 57966, "oos_is_est": false, "female_oos_pct": 39.8, "enrol_year": 2018, "oos_year": 2019, "risk_score": 25.1}, {"country": "Turkey", "code": "TUR", "lays": 9.23, "pred_lays": 8.86, "pri_net": 87.9, "sec_net": 87.2, "drop_off": 0.7, "gender_gap": 2.3, "oos": 1521931, "oos_is_est": false, "female_oos_pct": 51.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 24.8}, {"country": "Saint Lucia", "code": "LCA", "lays": 8.48, "pred_lays": 8.86, "pri_net": 95.4, "sec_net": 81.3, "drop_off": 14.1, "gender_gap": -0.8, "oos": 2083, "oos_is_est": false, "female_oos_pct": 45.3, "enrol_year": 2018, "oos_year": 2019, "risk_score": 24.4}, {"country": "Oman", "code": "OMN", "lays": 8.64, "pred_lays": 9.59, "pri_net": 95.5, "sec_net": 89.7, "drop_off": 5.8, "gender_gap": 2.5, "oos": 28032, "oos_is_est": false, "female_oos_pct": 56.6, "enrol_year": 2011, "oos_year": 2018, "risk_score": 23.4}, {"country": "Albania", "code": "ALB", "lays": 8.95, "pred_lays": 9.11, "pri_net": 92.0, "sec_net": 84.4, "drop_off": 7.6, "gender_gap": -1.2, "oos": 31277, "oos_is_est": false, "female_oos_pct": 31.0, "enrol_year": 2013, "oos_year": 2019, "risk_score": 23.3}, {"country": "Georgia", "code": "GEO", "lays": 8.27, "pred_lays": 10.95, "pri_net": 97.9, "sec_net": 92.5, "drop_off": 5.4, "gender_gap": -2.1, "oos": 9354, "oos_is_est": false, "female_oos_pct": 25.5, "enrol_year": 2016, "oos_year": 2019, "risk_score": 23.0}, {"country": "Chile", "code": "CHL", "lays": 9.41, "pred_lays": 8.59, "pri_net": 94.7, "sec_net": 88.7, "drop_off": 6.1, "gender_gap": -2.4, "oos": 91430, "oos_is_est": false, "female_oos_pct": 53.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 22.4}, {"country": "Bulgaria", "code": "BGR", "lays": 8.69, "pred_lays": 9.52, "pri_net": 86.4, "sec_net": 89.0, "drop_off": -2.6, "gender_gap": 2.3, "oos": 103302, "oos_is_est": false, "female_oos_pct": 51.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 22.2}, {"country": "Ukraine", "code": "UKR", "lays": 9.87, "pred_lays": 10.19, "pri_net": 91.7, "sec_net": 85.7, "drop_off": 6.0, "gender_gap": -0.8, "oos": 258676, "oos_is_est": false, "female_oos_pct": 41.3, "enrol_year": 2014, "oos_year": 2014, "risk_score": 22.1}, {"country": "Montenegro", "code": "MNE", "lays": 8.91, "pred_lays": 9.26, "pri_net": 95.7, "sec_net": 89.4, "drop_off": 6.4, "gender_gap": -1.3, "oos": 5918, "oos_is_est": false, "female_oos_pct": 44.2, "enrol_year": 2017, "oos_year": 2019, "risk_score": 20.1}, {"country": "Bahrain", "code": "BHR", "lays": 9.29, "pred_lays": 9.42, "pri_net": 96.7, "sec_net": 90.4, "drop_off": 6.3, "gender_gap": -6.8, "oos": 11274, "oos_is_est": false, "female_oos_pct": 28.1, "enrol_year": 2018, "oos_year": 2019, "risk_score": 19.5}, {"country": "Saint Vincent and the Grenadines", "code": "VCT", "lays": 7.71, "pred_lays": 10.28, "pri_net": 90.4, "sec_net": 87.4, "drop_off": 3.0, "gender_gap": -2.3, "oos": 585, "oos_is_est": false, "female_oos_pct": 49.6, "enrol_year": 2014, "oos_year": 2017, "risk_score": 19.4}, {"country": "Switzerland", "code": "CHE", "lays": 10.93, "pred_lays": 8.54, "pri_net": 93.7, "sec_net": 81.1, "drop_off": 12.6, "gender_gap": 2.1, "oos": 65832, "oos_is_est": false, "female_oos_pct": 54.1, "enrol_year": 2012, "oos_year": 2018, "risk_score": 19.0}, {"country": "Luxembourg", "code": "LUX", "lays": 9.8, "pred_lays": 8.93, "pri_net": 94.9, "sec_net": 84.5, "drop_off": 10.4, "gender_gap": -3.8, "oos": 6537, "oos_is_est": false, "female_oos_pct": 47.3, "enrol_year": 2015, "oos_year": 2018, "risk_score": 18.8}, {"country": "United States", "code": "USA", "lays": 10.56, "pred_lays": 10.75, "pri_net": 94.6, "sec_net": 92.5, "drop_off": 2.2, "gender_gap": -1.1, "oos": 634451, "oos_is_est": false, "female_oos_pct": 45.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 18.6}, {"country": "Antigua and Barbuda", "code": "ATG", "lays": 8.44, "pred_lays": 8.9, "pri_net": 94.2, "sec_net": 87.7, "drop_off": 6.5, "gender_gap": 2.2, "oos": 496, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 18.0}, {"country": "Germany", "code": "DEU", "lays": 11.03, "pred_lays": 8.87, "pri_net": 90.4, "sec_net": 85.5, "drop_off": 5.0, "gender_gap": 0.4, "oos": 584808, "oos_is_est": false, "female_oos_pct": 46.7, "enrol_year": 2016, "oos_year": 2018, "risk_score": 18.0}, {"country": "Greece", "code": "GRC", "lays": 9.96, "pred_lays": 11.11, "pri_net": 98.2, "sec_net": 93.3, "drop_off": 4.9, "gender_gap": 1.4, "oos": 37796, "oos_is_est": false, "female_oos_pct": 55.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 17.9}, {"country": "Serbia", "code": "SRB", "lays": 9.75, "pred_lays": 10.64, "pri_net": 94.6, "sec_net": 92.1, "drop_off": 2.5, "gender_gap": -0.9, "oos": 45473, "oos_is_est": false, "female_oos_pct": 44.9, "enrol_year": 2018, "oos_year": 2019, "risk_score": 17.8}, {"country": "Italy", "code": "ITA", "lays": 10.45, "pred_lays": 10.89, "pri_net": 95.6, "sec_net": 94.7, "drop_off": 1.0, "gender_gap": -1.2, "oos": 279576, "oos_is_est": false, "female_oos_pct": 47.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 17.0}, {"country": "Slovakia", "code": "SVK", "lays": 9.8, "pred_lays": 9.49, "pri_net": 83.1, "sec_net": 84.8, "drop_off": -1.7, "gender_gap": -1.1, "oos": 46056, "oos_is_est": false, "female_oos_pct": 48.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 16.2}, {"country": "Hungary", "code": "HUN", "lays": 10.27, "pred_lays": 10.81, "pri_net": 90.8, "sec_net": 89.3, "drop_off": 1.5, "gender_gap": -0.5, "oos": 76683, "oos_is_est": false, "female_oos_pct": 48.2, "enrol_year": 2017, "oos_year": 2018, "risk_score": 15.9}, {"country": "Spain", "code": "ESP", "lays": 10.51, "pred_lays": 11.17, "pri_net": 97.3, "sec_net": 96.9, "drop_off": 0.4, "gender_gap": -1.7, "oos": 118762, "oos_is_est": false, "female_oos_pct": 40.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 15.0}, {"country": "Denmark", "code": "DNK", "lays": 11.1, "pred_lays": 9.85, "pri_net": 98.4, "sec_net": 89.5, "drop_off": 8.9, "gender_gap": -3.7, "oos": 25708, "oos_is_est": false, "female_oos_pct": 43.9, "enrol_year": 2015, "oos_year": 2018, "risk_score": 14.7}, {"country": "France", "code": "FRA", "lays": 11.27, "pred_lays": 11.05, "pri_net": 98.8, "sec_net": 94.0, "drop_off": 4.9, "gender_gap": -1.4, "oos": 144099, "oos_is_est": false, "female_oos_pct": 42.7, "enrol_year": 2016, "oos_year": 2018, "risk_score": 14.6}, {"country": "Russia", "code": "RUS", "lays": 10.9, "pred_lays": 10.56, "pri_net": 94.4, "sec_net": 93.1, "drop_off": 1.3, "gender_gap": -0.4, "oos": 109649, "oos_is_est": false, "female_oos_pct": 44.2, "enrol_year": 2014, "oos_year": 2018, "risk_score": 13.8}, {"country": "Australia", "code": "AUS", "lays": 11.22, "pred_lays": 9.7, "pri_net": 96.4, "sec_net": 92.3, "drop_off": 4.1, "gender_gap": -0.8, "oos": 85603, "oos_is_est": false, "female_oos_pct": 44.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 13.5}, {"country": "Croatia", "code": "HRV", "lays": 10.45, "pred_lays": 10.5, "pri_net": 87.6, "sec_net": 94.4, "drop_off": -6.7, "gender_gap": -2.7, "oos": 28304, "oos_is_est": false, "female_oos_pct": 34.5, "enrol_year": 2011, "oos_year": 2018, "risk_score": 12.7}, {"country": "Iceland", "code": "ISL", "lays": 10.72, "pred_lays": 10.29, "pri_net": 99.5, "sec_net": 90.0, "drop_off": 9.4, "gender_gap": -2.5, "oos": 2260, "oos_is_est": false, "female_oos_pct": 42.2, "enrol_year": 2016, "oos_year": 2018, "risk_score": 12.6}, {"country": "United Kingdom", "code": "GBR", "lays": 11.54, "pred_lays": 11.1, "pri_net": 99.5, "sec_net": 97.1, "drop_off": 2.4, "gender_gap": -0.2, "oos": 162719, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 12.3}, {"country": "Poland", "code": "POL", "lays": 11.37, "pred_lays": 10.78, "pri_net": 95.8, "sec_net": 94.1, "drop_off": 1.7, "gender_gap": -0.3, "oos": 111932, "oos_is_est": false, "female_oos_pct": 50.2, "enrol_year": 2017, "oos_year": 2018, "risk_score": 12.0}, {"country": "Austria", "code": "AUT", "lays": 10.91, "pred_lays": 9.62, "pri_net": 88.9, "sec_net": 87.4, "drop_off": 1.5, "gender_gap": -0.3, "oos": 35063, "oos_is_est": false, "female_oos_pct": 45.3, "enrol_year": 2016, "oos_year": 2018, "risk_score": 11.9}, {"country": "Norway", "code": "NOR", "lays": 11.23, "pred_lays": 11.23, "pri_net": 99.8, "sec_net": 95.4, "drop_off": 4.5, "gender_gap": -0.4, "oos": 15843, "oos_is_est": false, "female_oos_pct": 48.4, "enrol_year": 2014, "oos_year": 2018, "risk_score": 10.9}, {"country": "Netherlands", "code": "NLD", "lays": 11.54, "pred_lays": 10.03, "pri_net": 98.7, "sec_net": 93.2, "drop_off": 5.5, "gender_gap": -1.1, "oos": 21593, "oos_is_est": false, "female_oos_pct": 26.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.7}, {"country": "Belgium", "code": "BEL", "lays": 11.18, "pred_lays": 11.29, "pri_net": 98.8, "sec_net": 94.9, "drop_off": 3.8, "gender_gap": -0.3, "oos": 13833, "oos_is_est": false, "female_oos_pct": 46.7, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.5}, {"country": "South Korea", "code": "KOR", "lays": 11.68, "pred_lays": 10.68, "pri_net": 97.3, "sec_net": 98.0, "drop_off": -0.7, "gender_gap": 0.4, "oos": 125018, "oos_is_est": false, "female_oos_pct": 50.8, "enrol_year": 2017, "oos_year": 2018, "risk_score": 10.0}, {"country": "Belarus", "code": "BLR", "lays": 10.78, "pred_lays": 11.02, "pri_net": 94.9, "sec_net": 95.7, "drop_off": -0.7, "gender_gap": -1.1, "oos": 12686, "oos_is_est": false, "female_oos_pct": 48.7, "enrol_year": 2018, "oos_year": 2018, "risk_score": 9.9}, {"country": "Macao", "code": "MAC", "lays": 11.57, "pred_lays": 9.27, "pri_net": 96.4, "sec_net": 86.5, "drop_off": 9.9, "gender_gap": -3.9, "oos": 2342, "oos_is_est": false, "female_oos_pct": 41.7, "enrol_year": 2018, "oos_year": 2019, "risk_score": 9.3}, {"country": "Czechia", "code": "CZE", "lays": 11.12, "pred_lays": 9.72, "pri_net": 88.2, "sec_net": 88.9, "drop_off": -0.7, "gender_gap": -1.9, "oos": 18394, "oos_is_est": false, "female_oos_pct": 45.9, "enrol_year": 2014, "oos_year": 2018, "risk_score": 9.2}, {"country": "Latvia", "code": "LVA", "lays": 10.98, "pred_lays": 10.77, "pri_net": 96.3, "sec_net": 93.8, "drop_off": 2.5, "gender_gap": -2.2, "oos": 4185, "oos_is_est": false, "female_oos_pct": 36.5, "enrol_year": 2017, "oos_year": 2018, "risk_score": 8.7}, {"country": "New Zealand", "code": "NZL", "lays": 11.39, "pred_lays": 11.41, "pri_net": 98.5, "sec_net": 96.1, "drop_off": 2.4, "gender_gap": -1.7, "oos": 8391, "oos_is_est": false, "female_oos_pct": 24.8, "enrol_year": 2016, "oos_year": 2018, "risk_score": 8.0}, {"country": "Portugal", "code": "PRT", "lays": 11.31, "pred_lays": 10.69, "pri_net": 97.6, "sec_net": 94.7, "drop_off": 2.9, "gender_gap": -1.3, "oos": 5326, "oos_is_est": false, "female_oos_pct": 93.3, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.9}, {"country": "Cyprus", "code": "CYP", "lays": 10.92, "pred_lays": 11.34, "pri_net": 97.5, "sec_net": 95.3, "drop_off": 2.2, "gender_gap": -0.1, "oos": 2253, "oos_is_est": false, "female_oos_pct": 59.6, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.7}, {"country": "Finland", "code": "FIN", "lays": 11.74, "pred_lays": 11.22, "pri_net": 98.6, "sec_net": 96.1, "drop_off": 2.5, "gender_gap": -0.6, "oos": 11564, "oos_is_est": false, "female_oos_pct": 53.0, "enrol_year": 2017, "oos_year": 2018, "risk_score": 7.2}, {"country": "Slovenia", "code": "SVN", "lays": 11.37, "pred_lays": 11.2, "pri_net": 98.2, "sec_net": 94.8, "drop_off": 3.4, "gender_gap": -1.5, "oos": 2529, "oos_is_est": false, "female_oos_pct": 33.3, "enrol_year": 2014, "oos_year": 2018, "risk_score": 6.7}, {"country": "Estonia", "code": "EST", "lays": 11.72, "pred_lays": 10.51, "pri_net": 93.7, "sec_net": 94.4, "drop_off": -0.7, "gender_gap": -2.2, "oos": 2809, "oos_is_est": false, "female_oos_pct": 41.9, "enrol_year": 2017, "oos_year": 2018, "risk_score": 3.5}];
+const METRICS = {"n_countries": 110, "cv_r2": 0.849, "cv_mae_years": 0.82, "feature_importance": {"pri_net": 0.038, "sec_net": 0.886, "pri_to_sec_drop": 0.026, "sec_gender_gap": 0.025, "no_edu_filled": 0.026}, "r_drop_vs_lays": -0.81, "lays_per_sec_point": 0.094};
+const BENCH = 10.8;   // high-income countries, LAYS 2020
+const MAX_LAYS = 13;
 
-    const formatNum = n => Number(n).toLocaleString('en-US');
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const oosText = d => (d.oos_is_est ? '~' : '') + formatNum(d.oos);
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const oosTxt = d => (d.oos_is_est ? '~' : '') + fmt(d.oos);
+const tier = r => r >= 70 ? 'critical' : r >= 45 ? 'moderate' : 'lower';
+const TIER_COL = { critical: '#2A4A9C', moderate: '#7F96CF', lower: '#C5D0EA' };
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 
-    document.getElementById('mR2').textContent = METRICS.cv_r2.toFixed(2);
-    document.getElementById('mMae').textContent = METRICS.cv_mae_years.toFixed(1);
+let cur = DATA[0];
+let sortKey = 'risk';
 
-    function populateSelect() {
-      DATA.forEach((d, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = `${idx + 1}. ${d.country} (Risk: ${d.risk_score})`;
-        selectEl.appendChild(opt);
-      });
-    }
+document.querySelectorAll('.slope').forEach(e => e.textContent = METRICS.lays_per_sec_point);
+$('mR2').textContent = METRICS.cv_r2.toFixed(2);
+$('mMae').textContent = METRICS.cv_mae_years.toFixed(1);
 
-    function getSimMetrics(c = currentCountry) {
-      const share = Number(closeSlider.value) / 100;
-      const gap = Math.max(0, c.drop_off);
-      const secGain = +(gap * share).toFixed(1);
-      const newSec = +Math.min(100, c.sec_net + secGain).toFixed(1);
-      const laysGain = +((newSec - c.sec_net) * METRICS.lays_per_sec_point).toFixed(2);
-      const newLays = +(c.lays + laysGain).toFixed(2);
-      const deficit = BENCH_LAYS - c.lays;
-      const gapClosed = deficit > 0 ? Math.min(100, Math.round(laysGain / deficit * 100)) : null;
-      return { share, secGain, newSec, laysGain, newLays, gapClosed };
-    }
+/* ---------- country select ---------- */
+const sel = $('country');
+[...DATA].sort((a, b) => a.country.localeCompare(b.country)).forEach(d => {
+  const o = document.createElement('option'); o.value = d.code; o.textContent = d.country; sel.appendChild(o);
+});
+sel.addEventListener('change', () => setCountry(DATA.find(d => d.code === sel.value)));
 
-    function updateSimulator() {
-      const s = getSimMetrics();
-      document.getElementById('closeLabel').textContent = Math.round(s.share * 100) + '%';
-      document.getElementById('simRetention').textContent = `+${s.secGain} pts`;
-      document.getElementById('simNewSec').textContent = `New rate: ${s.newSec}%`;
-      document.getElementById('simLaysGain').textContent = `+${s.laysGain} yrs`;
-      document.getElementById('simNewLays').textContent = `New LAYS: ${s.newLays} yrs`;
-      document.getElementById('simWasteCut').textContent = s.gapClosed === null ? 'At benchmark' : `${s.gapClosed}%`;
+/* ---------- dot grids ---------- */
+function buildDots(el) { el.innerHTML = '<span class="dot"></span>'.repeat(100); return [...el.children]; }
+const priDots = buildDots($('priDots'));
+const secDots = buildDots($('secDots'));
 
-      const data = [currentCountry.pri_net, currentCountry.sec_net, s.newSec];
-      if (!chartInstance) {
-        chartInstance = new Chart(document.getElementById('simChart').getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels: ['Primary Net Enrolment (%)', 'Secondary Net Enrolment (%)', 'Simulated Secondary (%)'],
-            datasets: [{ label: 'Enrolment Rate (%)', data, backgroundColor: ['#38bdf8', '#f97316', '#10b981'], borderRadius: 6 }]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              y: { beginAtZero: true, max: 100, grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: '#94a3b8' } },
-              x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11 } } }
-            }
-          }
-        });
-      } else {
-        chartInstance.data.datasets[0].data = data;
-        chartInstance.update();
-      }
-    }
+function sim(c = cur) {
+  const share = Number($('close').value) / 100;
+  const gap = Math.max(0, c.drop_off);
+  const secGain = +(gap * share).toFixed(1);
+  const newSec = +Math.min(100, c.sec_net + secGain).toFixed(1);
+  const laysGain = +((newSec - c.sec_net) * METRICS.lays_per_sec_point).toFixed(2);
+  const newLays = +(c.lays + laysGain).toFixed(2);
+  const deficit = BENCH - c.lays;
+  const closed = deficit > 0 ? Math.min(100, Math.round(laysGain / deficit * 100)) : null;
+  return { share, secGain, newSec, laysGain, newLays, closed };
+}
 
-    function renderCountry(idx) {
-      currentCountry = DATA[idx];
-      selectEl.value = idx;
-      const c = currentCountry;
-      document.getElementById('statPri').textContent = `${c.pri_net}%`;
-      document.getElementById('statSec').textContent = `${c.sec_net}%`;
-      document.getElementById('statDrop').textContent = `${c.drop_off} pts`;
-      document.getElementById('statLays').textContent = `${c.lays} yrs`;
-      document.getElementById('statOos').textContent = oosText(c);
-      document.getElementById('statFemale').textContent = c.female_oos_pct === null
-        ? 'No out-of-school data (median used)'
-        : `Female share: ${c.female_oos_pct}% (${c.oos_year})`;
+function paintDots(c, s) {
+  const pri = Math.round(c.pri_net), sec = Math.round(c.sec_net);
+  const back = Math.round(s.newSec) - sec;
+  const lost = Math.max(0, pri - sec) - back;
+  priDots.forEach((d, i) => d.className = 'dot' + (i < pri ? ' in' : ''));
+  secDots.forEach((d, i) => {
+    let k = '';
+    if (i < sec) k = ' in';
+    else if (i < sec + back) k = ' back';
+    else if (i < sec + back + lost) k = ' lost';
+    d.className = 'dot' + k;
+  });
+  $('priDots').setAttribute('aria-label', `${pri} of 100 primary-age children enrolled`);
+  $('secDots').setAttribute('aria-label', `${sec} of 100 secondary-age children enrolled` + (back ? `, ${back} more in the what-if` : ''));
+}
 
-      const badge = document.getElementById('riskBadge');
-      const [label, cls] = c.risk_score >= 70 ? ['Critical Risk', 'rose'] : c.risk_score >= 45 ? ['Moderate Risk', 'amber'] : ['Lower Risk', 'emerald'];
-      badge.textContent = `${label} (${c.risk_score})`;
-      badge.className = `text-xs font-semibold px-2.5 py-1 rounded-full bg-${cls}-500/20 text-${cls}-300 border border-${cls}-500/30`;
+function updateWhatIf() {
+  const c = cur, s = sim();
+  $('closeOut').textContent = Math.round(s.share * 100) + '%';
+  paintDots(c, s);
+  if (c.drop_off <= 0) {
+    $('wiResult').innerHTML = `${esc(c.country)} has no drop-off to close: secondary enrolment is already at or above primary.`;
+  } else {
+    $('wiResult').innerHTML = `Secondary enrolment rises from ${c.sec_net}% to <strong>${s.newSec}%</strong>. Learning-adjusted schooling could rise by <strong>+${s.laysGain} years</strong>, from ${c.lays} to ${s.newLays}` +
+      (s.closed !== null ? `, closing <strong>${s.closed}%</strong> of the gap to the high-income average.` : '.');
+  }
+  const pct = v => Math.min(100, v / MAX_LAYS * 100);
+  $('rFill').style.width = pct(c.lays) + '%';
+  $('rGain').style.left = pct(c.lays) + '%';
+  $('rGain').style.width = (pct(s.newLays) - pct(c.lays)) + '%';
+  $('rBench').style.left = pct(BENCH) + '%';
+}
+$('close').addEventListener('input', () => { updateWhatIf(); });
 
-      document.getElementById('countryTakeaway').textContent = c.drop_off > 0
-        ? `${c.country}: ${c.pri_net}% of primary-age children are enrolled, but only ${c.sec_net}% of secondary-age (${c.drop_off}-point drop, ${c.enrol_year} data). Learning-adjusted schooling is ${c.lays} years vs. ${BENCH_LAYS} in high-income countries.`
-        : `${c.country}: secondary enrolment (${c.sec_net}%) matches or exceeds primary (${c.pri_net}%), so there is no transition drop-off. LAYS is ${c.lays} years.`;
-      updateSimulator();
-    }
+/* ---------- country view ---------- */
+function setCountry(c) {
+  cur = c; sel.value = c.code;
+  const rank = DATA.indexOf(c) + 1;
+  const pri = Math.round(c.pri_net), sec = Math.round(c.sec_net), lost = pri - sec;
+  $('lede').innerHTML = lost > 0
+    ? `In ${esc(c.country)}, <span class="num">${pri}</span> of every 100 primary-age children are in school. At secondary age, only <span class="num">${sec}</span> are.`
+    : `In ${esc(c.country)}, <span class="num">${pri}</span> of every 100 primary-age children are in school, and <span class="num">${sec}</span> at secondary age.`;
+  $('rankText').textContent = `Priority #${rank} of ${DATA.length}`;
+  $('priNum').textContent = pri;
+  $('secNum').textContent = sec;
+  $('lostNote').textContent = lost > 0 ? `${lost} out of every 100 drop off at the transition` : 'no drop-off here';
 
-    function renderLeaderboard(filterText = '') {
-      const q = filterText.trim().toLowerCase();
-      const rows = DATA.map((d, i) => ({ ...d, rank: i + 1, idx: i }))
-        .filter(d => d.country.toLowerCase().includes(q)).slice(0, 15);
-      leaderboardBody.innerHTML = rows.map(r => `
-        <tr onclick="renderCountry(${r.idx})" class="hover:bg-slate-800/60 cursor-pointer transition-colors">
-          <td class="py-2.5 px-2.5 font-semibold text-slate-300">#${r.rank}</td>
-          <td class="py-2.5 px-2.5 font-medium text-white">${esc(r.country)}</td>
-          <td class="py-2.5 px-2.5 font-bold text-orange-400">${r.risk_score}</td>
-          <td class="py-2.5 px-2.5 text-slate-300">${r.pri_net}%</td>
-          <td class="py-2.5 px-2.5 text-slate-300">${r.sec_net}%</td>
-          <td class="py-2.5 px-2.5 text-rose-400 font-medium">${r.drop_off} pts</td>
-          <td class="py-2.5 px-2.5 text-sky-400">${r.lays}</td>
-          <td class="py-2.5 px-2.5 text-slate-300">${oosText(r)}</td>
-        </tr>`).join('');
-    }
+  const girls = c.female_oos_pct === null ? '<dd>n/a <small>no data</small></dd>' : `<dd>${c.female_oos_pct}%</dd>`;
+    $('facts').innerHTML = `
+    <div><dt>Risk score</dt><dd>${c.risk_score} <small>/ 100</small></dd></div>
+    <div><dt>Learning-adjusted years</dt><dd>${c.lays} <small>high-income: ${BENCH}</small></dd></div>
+    <div><dt>Children out of school</dt><dd>${short(c.oos)}${c.oos_is_est ? ' <small>est.</small>' : ''}</dd></div>
+    <div><dt>Girls among out-of-school</dt>${girls}</div>
+    <div><dt>Carry on to secondary</dt><dd>${c.drop_off > 0 ? Math.round(c.sec_net / c.pri_net * 100) : 100} <small>of every 100</small></dd></div>`;
+  $('takeaway').textContent = `Enrolment data from ${c.enrol_year}` + (c.oos_year ? `, out-of-school data from ${c.oos_year}` : '') + `. The model, which never saw ${c.country} in training, predicted ${c.pred_lays} learning-adjusted years against an actual ${c.lays}.`;
 
-    function appendMessage(sender, html) {
-      const wrapper = document.createElement('div');
-      wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
-      const bubble = document.createElement('div');
-      bubble.className = sender === 'user'
-        ? 'bg-orange-500/20 border border-orange-500/35 text-orange-100 rounded-xl px-3 py-2 max-w-[85%] leading-relaxed'
-        : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-2 max-w-[92%] leading-relaxed';
-      if (sender === 'user') bubble.textContent = html; else bubble.innerHTML = html;
-      wrapper.appendChild(bubble);
-      chatMessages.appendChild(wrapper);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
+  updateWhatIf();
+  drawScatter();
+  renderRank();
+}
 
-    // Longest name wins, so "Papua New Guinea" doesn't match "Guinea" and "South Sudan" doesn't match "Sudan"
-    function findCountry(q) {
-      return DATA.filter(d => q.includes(d.country.toLowerCase()))
-        .sort((a, b) => b.country.length - a.country.length)[0];
-    }
+/* ---------- scatter ---------- */
+const W = 640, H = 430, M = { l: 48, r: 16, t: 18, b: 44 };
+const xMin = -10, xMax = 80, yMin = 0, yMax = 13;
+const X = v => M.l + (v - xMin) / (xMax - xMin) * (W - M.l - M.r);
+const Y = v => H - M.b - (v - yMin) / (yMax - yMin) * (H - M.t - M.b);
 
-    function buildCopilotReply(rawQuery) {
-      const q = rawQuery.toLowerCase().trim();
-      const matched = findCountry(q);
-      const t = matched || currentCountry;
-      const has = (...w) => w.some(x => q.includes(x));
+function drawScatter() {
+  const xt = [0, 20, 40, 60, 80], yt = [0, 2, 4, 6, 8, 10, 12];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot of ${DATA.length} countries: primary to secondary drop-off against learning-adjusted years of school">`;
+  s += '<g class="grid">' + yt.map(v => `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/>`).join('') +
+       `<line x1="${X(0)}" x2="${X(0)}" y1="${M.t}" y2="${H - M.b}"/></g>`;
+  s += '<g class="axis">' + xt.map(v => `<text x="${X(v)}" y="${H - M.b + 18}" text-anchor="middle">${v}</text>`).join('') +
+       yt.map(v => `<text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
+       `<text x="${(M.l + W - M.r) / 2}" y="${H - 6}" text-anchor="middle">Drop-off from primary to secondary enrolment (points)</text>` +
+       `<text transform="translate(13 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">Learning-adjusted years</text></g>`;
+  s += `<text class="anno" x="${X(46)}" y="${Y(1.4)}">act here first</text>`;
+  const order = [...DATA].sort((a, b) => a.risk_score - b.risk_score);
+  s += order.map(d => `<g class="pt" tabindex="0" data-code="${d.code}" aria-label="${esc(d.country)}: drop-off ${d.drop_off} points, ${d.lays} learning-adjusted years">` +
+       `<circle cx="${X(d.drop_off)}" cy="${Y(d.lays)}" r="5.5" fill="${TIER_COL[tier(d.risk_score)]}"/></g>`).join('');
+  const cx = X(cur.drop_off), cy = Y(cur.lays);
+  const right = cx > W - 170;
+  s += `<circle class="sel-ring" cx="${cx}" cy="${cy}" r="10"/><text class="sel-label" x="${right ? cx - 15 : cx + 15}" y="${cy + 4}" text-anchor="${right ? 'end' : 'start'}">${esc(cur.country)}</text>`;
+  s += '</svg>';
+  const chart = $('chart');
+  chart.querySelectorAll('svg').forEach(n => n.remove());
+  chart.insertAdjacentHTML('beforeend', s);
+  chart.querySelectorAll('.pt').forEach(g => {
+    const d = DATA.find(x => x.code === g.dataset.code);
+    const show = e => {
+      const tip = $('tip'), r = chart.getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(d.country)}</b>Drop-off ${d.drop_off} pts<br>Learning-adjusted years ${d.lays}<br>Risk ${d.risk_score}, #${DATA.indexOf(d) + 1}`;
+      const c = g.querySelector('circle').getBoundingClientRect();
+      let left = c.left - r.left + 14, top = c.top - r.top - 10;
+      if (left > r.width - 230) left = c.left - r.left - 230;
+      tip.style.left = left + 'px'; tip.style.top = Math.max(4, top) + 'px'; tip.style.opacity = 1;
+    };
+    g.addEventListener('mouseenter', show); g.addEventListener('focus', show);
+    g.addEventListener('mouseleave', () => $('tip').style.opacity = 0);
+    g.addEventListener('blur', () => $('tip').style.opacity = 0);
+    g.addEventListener('click', () => { setCountry(d); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCountry(d); } });
+  });
+}
 
-      if (has('top 5', 'top five', 'highest', 'priority', 'worst')) {
-        const top5 = DATA.slice(0, 5).map((d, i) => `#${i + 1} <strong>${esc(d.country)}</strong> (risk ${d.risk_score}, drop-off ${d.drop_off} pts)`).join('<br/>');
-        return `<strong>Top 5 priority countries:</strong><br/>${top5}`;
-      }
-      if (has('compare', ' vs', 'versus') && matched && matched !== currentCountry) {
-        const a = currentCountry, b = matched;
-        return `<strong>${esc(a.country)} vs ${esc(b.country)}</strong><br/>Risk: ${a.risk_score} vs ${b.risk_score}<br/>Secondary enrolment: ${a.sec_net}% vs ${b.sec_net}%<br/>Drop-off: ${a.drop_off} vs ${b.drop_off} pts<br/>LAYS: ${a.lays} vs ${b.lays} yrs`;
-      }
-      if (has('model', 'driver', 'predict', 'machine learning', 'accura')) {
-        return `Our Random Forest predicts LAYS for ${METRICS.n_countries} countries. Tested on countries it hadn't seen, it scores <strong>R² ${METRICS.cv_r2}</strong> (typical error ±${METRICS.cv_mae_years} yrs). <strong>Secondary net enrolment carries ${Math.round(METRICS.feature_importance.sec_net * 100)}%</strong> of its importance, and drop-off correlates with LAYS at <strong>r = ${METRICS.r_drop_vs_lays}</strong>.`;
-      }
-      if (has('sdg', 'circular', 'waste', 'reus', 'sustainab', 'resource')) {
-        const s = getSimMetrics(t);
-        return `<strong>SDG 12 lens for ${esc(t.country)}:</strong><br/>${t.drop_off > 0 ? `${t.drop_off} pts of primary enrolment never reaches secondary, so books, classrooms and teacher time invested in those children stop short of a full education.` : 'No primary→secondary drop-off here.'} Closing ${Math.round(s.share * 100)}% of that drop-off (+${s.secGain} pts) is associated with <strong>+${s.laysGain} learning-adjusted years</strong> (${t.lays} → ${s.newLays}). Pairing retention support with reusable learning kits and sustainability content puts that learning into SDG 12 skills.`;
-      }
-      if (has('gender', 'female', 'girl', 'boy')) {
-        const gapTxt = t.gender_gap > 0 ? `boys ahead by ${t.gender_gap} pts` : t.gender_gap < 0 ? `girls ahead by ${Math.abs(t.gender_gap)} pts` : 'no gap';
-        const fem = t.female_oos_pct === null ? 'There is no out-of-school breakdown for this country in the data.' : `Girls are <strong>${t.female_oos_pct}%</strong> of its ${formatNum(t.oos)} out-of-school children (${t.oos_year}).`;
-        return `<strong>Gender snapshot (${esc(t.country)}):</strong><br/>${fem} Secondary enrolment: ${gapTxt}.`;
-      }
-      if (!matched && !has('diagnos', 'this country', 'selected', 'why')) {
-        return `I can answer from the dataset about: a country (type its name), <em>compare [country]</em>, <em>top 5</em>, <em>the model</em>, <em>gender</em> or <em>SDG 12</em>. Showing the selected country:<br/><br/>` + diag(t);
-      }
-      return diag(t);
-    }
+/* ---------- ranking ---------- */
+const SORTS = {
+  risk:  { label: 'Risk score', val: d => d.risk_score, show: d => d.risk_score, max: 100,
+           note: 'Composite of drop-off, low learning and out-of-school numbers.' },
+  girls: { label: 'Boys ahead in secondary (pts)', val: d => d.gender_gap, show: d => (d.gender_gap > 0 ? '+' : '') + d.gender_gap, max: 16,
+           note: 'Gap between boys’ and girls’ secondary enrolment. Higher means more girls left behind. Countries where girls are ahead sit at the bottom.' },
+  oos:   { label: 'Out of school', val: d => d.oos_is_est ? -1 : d.oos, show: d => oosTxt(d), max: 62e6, log: true,
+           note: 'Children and youth of primary and secondary age out of school, latest year available.' },
+};
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  sortKey = b.dataset.sort;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderRank();
+}));
+$('filter').addEventListener('input', renderRank);
 
-    function diag(t) {
-      const rank = DATA.indexOf(t) + 1;
-      return `<strong>${esc(t.country)}, #${rank} of ${DATA.length} (risk ${t.risk_score}/100):</strong><br/>Primary enrolment ${t.pri_net}% → secondary ${t.sec_net}% (${t.drop_off > 0 ? '-' : '+'}${Math.abs(t.drop_off)} pts). LAYS ${t.lays} yrs; the model, never shown this country, predicted ${t.pred_lays}.`;
-    }
+function renderRank() {
+  const S = SORTS[sortKey];
+  const q = $('filter').value.trim().toLowerCase();
+  const sorted = [...DATA].sort((a, b) => S.val(b) - S.val(a));
+  let rows = sorted.map((d, i) => ({ d, i })).filter(r => r.d.country.toLowerCase().includes(q));
+  if (!q) rows = rows.slice(0, 12);
+  $('rankHead').innerHTML = `<tr><th class="n">#</th><th>Country</th><th>${S.label}</th><th class="n hide-sm">Secondary</th></tr>`;
+  $('rankBody').innerHTML = rows.map(({ d, i }) => {
+    const v = S.val(d);
+    const w = v <= 0 ? 0 : S.log ? Math.log10(v) / Math.log10(S.max) * 70 : Math.min(70, v / S.max * 70);
+    return `<tr data-code="${d.code}" class="${d === cur ? 'current' : ''}" tabindex="0">
+      <td class="n">${i + 1}</td><td>${esc(d.country)}</td>
+      <td><span class="bar" style="width:${w.toFixed(0)}px"></span>${S.show(d)}</td>
+      <td class="n hide-sm">${d.sec_net}%</td></tr>`;
+  }).join('') || `<tr><td colspan="4">No country matches “${esc(q)}”. Check the spelling, or note that some countries aren’t in the data.</td></tr>`;
+  $('rankNote').textContent = S.note + (q ? '' : ' Showing the top 12; search to find any of the 110.');
+  $('rankBody').querySelectorAll('tr[data-code]').forEach(tr => {
+    const go = () => { setCountry(DATA.find(x => x.code === tr.dataset.code)); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    tr.addEventListener('click', go);
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+}
 
-    function handleAsk(question) {
-      if (!question.trim()) return;
-      appendMessage('user', question);
-      const reply = buildCopilotReply(question);
-      setTimeout(() => appendMessage('bot', reply), 120);
-    }
+/* ---------- EduBot ---------- */
+function say(who, html) {
+  const m = document.createElement('div'); m.className = 'msg ' + who;
+  if (who === 'user') m.textContent = html; else m.innerHTML = html;
+  $('log').appendChild(m); $('log').scrollTop = $('log').scrollHeight;
+}
+function findCountry(q) {
+  return DATA.filter(d => q.includes(d.country.toLowerCase())).sort((a, b) => b.country.length - a.country.length)[0];
+}
+function diag(t) {
+  const r = DATA.indexOf(t) + 1;
+  const why = [];
+  if (t.drop_off >= 40) why.push(`a steep drop-off (${t.drop_off} points between primary and secondary enrolment)`);
+  if (t.lays < 6) why.push(`low learning (${t.lays} learning-adjusted years, against ${BENCH} in high-income countries)`);
+  if (!t.oos_is_est && t.oos > 1e6) why.push(`a large out-of-school population (${short(t.oos)})`);
+  return `<b>${esc(t.country)} is #${r} of ${DATA.length}</b> (risk ${t.risk_score}). ` +
+    (why.length ? `Main reasons: ${why.join('; ')}.` : `It scores lower on drop-off, learning gaps and out-of-school numbers than most countries here.`);
+}
+function reply(raw) {
+  const q = raw.toLowerCase();
+  const m = findCountry(q);
+  const t = m || cur;
+  const has = (...w) => w.some(x => q.includes(x));
+  if (has('top 5', 'top five', 'top 10', 'worst', 'highest')) {
+    const n = has('10') ? 10 : 5;
+    return `<b>Top ${n} priority countries</b><br>` + DATA.slice(0, n).map((d, i) => `${i + 1}. ${esc(d.country)} (risk ${d.risk_score})`).join('<br>');
+  }
+  if (has('compare', ' vs', 'versus') && m && m !== cur) {
+    const a = cur, b = m;
+    return `<b>${esc(a.country)} vs ${esc(b.country)}</b><br>Risk ${a.risk_score} vs ${b.risk_score}<br>Secondary enrolment ${a.sec_net}% vs ${b.sec_net}%<br>Drop-off ${a.drop_off} vs ${b.drop_off} pts<br>Learning-adjusted years ${a.lays} vs ${b.lays}`;
+  }
+  if (has('model', 'accura', 'predict', 'machine learning')) {
+    return `The Random Forest was tested on countries it hadn't seen: <b>R² ${METRICS.cv_r2}</b>, typical error ±${METRICS.cv_mae_years} years. Secondary enrolment carries ${Math.round(METRICS.feature_importance.sec_net * 100)}% of its weight. Drop-off and learning correlate at r = ${METRICS.r_drop_vs_lays}.`;
+  }
+  if (has('sdg', 'waste', 'resource', 'circular', 'sustainab')) {
+    const s = sim(t);
+    return t.drop_off > 0
+      ? `In ${esc(t.country)}, ${t.drop_off} points of primary enrolment don't carry into secondary. The books, classrooms and teacher time spent on those children stop short of a full education. Closing ${Math.round(s.share * 100)}% of that gap goes with <b>+${s.laysGain} learning-adjusted years</b>. Reusable learning kits and sustainability content in the transition years make that learning count for SDG 12.`
+      : `${esc(t.country)} has no primary-to-secondary drop-off. For SDG 12 the focus there is learning quality and reusable materials, not retention.`;
+  }
+  if (has('girl', 'gender', 'female', 'women', 'boy')) {
+    const gg = t.gender_gap > 0.5 ? `boys are ahead by ${t.gender_gap} points in secondary enrolment` : t.gender_gap < -0.5 ? `girls are ahead by ${Math.abs(t.gender_gap)} points in secondary enrolment` : 'boys and girls enrol in secondary at about the same rate';
+    const f = t.female_oos_pct === null ? 'There is no breakdown of out-of-school children by sex in the data.' : `Girls are ${t.female_oos_pct}% of the ${fmt(t.oos)} children out of school (${t.oos_year}).`;
+    return `<b>Girls in ${esc(t.country)}</b><br>${f} In school, ${gg}.`;
+  }
+  if (m || has('why', 'priority', 'this country', 'diagnos')) return diag(t);
+  return `I answer from the data, so try a country name, “compare Ghana”, “girls”, “SDG 12”, “top 5” or “model”. Here's ${esc(cur.country)}:<br><br>` + diag(cur);
+}
+function ask(qs) {
+  if (!qs.trim()) return;
+  say('user', qs);
+  const m = findCountry(qs.toLowerCase());
+  const r = reply(qs);
+  setTimeout(() => say('bot', r), 150);
+  if (m && m !== cur && !/compare|vs|versus/i.test(qs)) setCountry(m);
+}
+$('askForm').addEventListener('submit', e => { e.preventDefault(); const v = $('askInput').value; $('askInput').value = ''; ask(v); });
+document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => ask(b.dataset.q)));
 
-    populateSelect();
-    renderCountry(0);
-    renderLeaderboard();
-    appendMessage('bot', 'Hi! I’m <strong>EduBot</strong>. I answer from the 110-country dataset behind this dashboard. Tap a chip or ask about a country, e.g. <em>compare Ghana</em>.');
+/* ---------- printable policy brief ---------- */
+function actions(c) {
+  const a = [];
+  if (c.drop_off >= 30) a.push(`<b>Keep children in school through the transition.</b> ${c.drop_off} points of enrolment are lost between primary and secondary. Transition support (bridging classes, transport, fee waivers in the last primary year) targets the biggest single loss.`);
+  if (c.gender_gap >= 5) a.push(`<b>Close the gap for girls.</b> Boys are ${c.gender_gap} points ahead in secondary enrolment${c.female_oos_pct ? ` and girls are ${c.female_oos_pct}% of children out of school` : ''}. Girls' secondary scholarships and safe school access belong in the plan.`);
+  if (c.lays < 6) a.push(`<b>Raise learning, not just attendance.</b> At ${c.lays} learning-adjusted years, children learn far less than the ${BENCH} of high-income countries. Foundational literacy and numeracy must come with enrolment.`);
+  if (!c.oos_is_est && c.oos >= 1e6) a.push(`<b>Reach the children already out of school.</b> ${fmt(c.oos)} children and youth are out of school. Second-chance and accelerated learning programmes reach them.`);
+  a.push(`<b>Make materials last (SDG 12).</b> Shift spending from single-use printed materials to reusable and shared learning kits, and build sustainability topics into the secondary curriculum, so resources spent on each child carry through to a finished education.`);
+  return a;
+}
+function buildBrief() {
+  const c = cur, s = sim(), r = DATA.indexOf(c) + 1;
+  const dotsHTML = arr => `<div class="dots">${arr.map(d => `<span class="${d.className}"></span>`).join('')}</div>`;
+  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('brief').innerHTML = `
+    <h1>${esc(c.country)}: keeping children in school</h1>
+    <p class="meta">EduScope country brief, ${date}. Priority #${r} of ${DATA.length} countries (risk score ${c.risk_score}/100).</p>
+    <h2>The situation</h2>
+    <p>${Math.round(c.pri_net)} of every 100 primary-age children are enrolled in school, but only ${Math.round(c.sec_net)} of every 100 secondary-age children. Children here get ${c.lays} learning-adjusted years of school, against ${BENCH} in high-income countries.</p>
+    <div class="bgrids"><div><p><b>Primary</b>, ${Math.round(c.pri_net)} of 100</p>${dotsHTML(priDots)}</div><div><p><b>Secondary</b>, ${Math.round(c.sec_net)} of 100${s.secGain ? ` (+${Math.round(s.newSec) - Math.round(c.sec_net)} in scenario)` : ''}</p>${dotsHTML(secDots)}</div></div>
+    <table><tbody>
+      <tr><td>Primary-to-secondary drop-off</td><td>${c.drop_off} points</td></tr>
+      <tr><td>Primary pupils who carry on to secondary</td><td>${c.drop_off > 0 ? Math.round(c.sec_net / c.pri_net * 100) : 100} of every 100</td></tr>
+      <tr><td>Children and youth out of school</td><td>${c.oos_is_est ? 'No data' : fmt(c.oos) + ' (' + c.oos_year + ')'}</td></tr>
+      <tr><td>Girls' share of out-of-school</td><td>${c.female_oos_pct === null ? 'No data' : c.female_oos_pct + '%'}</td></tr>
+      <tr><td>Secondary enrolment gap (boys minus girls)</td><td>${c.gender_gap > 0 ? '+' : ''}${c.gender_gap} points</td></tr>
+    </tbody></table>
+    <h2>Scenario: closing ${Math.round(s.share * 100)}% of the drop-off</h2>
+    <p>${c.drop_off > 0 ? `Secondary enrolment would rise from ${c.sec_net}% to ${s.newSec}%. Across 110 countries, that level goes with about +${s.laysGain} learning-adjusted years (${c.lays} to ${s.newLays})${s.closed !== null ? `, closing ${s.closed}% of the gap to high-income countries` : ''}. This is a correlation-based estimate, not a forecast.` : 'There is no drop-off to close in this country.'}</p>
+    <h2>Suggested focus areas</h2>
+    <ul>${actions(c).map(x => `<li>${x}</li>`).join('')}</ul>
+    <p class="src">Data: 10Alytics Track 3 datasets (Our World in Data, UNESCO, World Bank); enrolment ${c.enrol_year}, learning-adjusted years 2020. Focus areas come from rules applied to these figures and are a starting point for discussion, not a full policy assessment. Made with EduScope: klntxo.github.io/eduscope</p>`;
+}
+$('printBtn').addEventListener('click', () => { buildBrief(); window.print(); });
+window.addEventListener('beforeprint', buildBrief);
 
-    selectEl.addEventListener('change', e => renderCountry(Number(e.target.value)));
-    closeSlider.addEventListener('input', updateSimulator);
-    searchInput.addEventListener('input', e => renderLeaderboard(e.target.value));
-    document.querySelectorAll('.prompt-chip').forEach(btn => btn.addEventListener('click', () => handleAsk(btn.dataset.prompt)));
-    chatForm.addEventListener('submit', e => { e.preventDefault(); const v = chatInput.value; chatInput.value = ''; handleAsk(v); });
-  </script>
+/* ---------- start ---------- */
+setCountry(DATA[0]);
+say('bot', `Hi, I'm EduBot. Ask me about any of the ${DATA.length} countries, or tap a question on the right.`);
+</script>
 </body>
 </html>

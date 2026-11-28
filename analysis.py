@@ -5,7 +5,13 @@ scores primary-to-secondary retention risk, and trains a Random Forest to predic
 Learning-Adjusted Years of School (LAYS). Model quality is reported with 5-fold
 cross-validation (scores on data the model has NOT seen), not training fit.
 
-Run:  python analysis.py   -> prints metrics + top 10, writes eduscope_data.json
+Run:  python analysis.py
+  -> prints metrics + top 10
+  -> writes eduscope_data.json (feeds the dashboard), eduscope_processed.csv
+     (one cleaned row per country) and eduscope_model.joblib (trained model)
+
+Load the model later:
+  import joblib; m = joblib.load("eduscope_model.joblib"); m["model"].predict(X[m["features"]])
 """
 import json
 
@@ -115,9 +121,17 @@ def to_records(df):
 
 
 if __name__ == "__main__":
-    results, _, metrics = load_and_model()
+    results, _, metrics = load_and_model()  # _ is the trained model
     print(json.dumps(metrics, indent=2))
     print(results[["country", "lays", "predicted_lays", "pri_to_sec_drop", "risk_score"]].head(10).to_string(index=False))
     with open("eduscope_data.json", "w", encoding="utf-8") as f:
         json.dump({"metrics": metrics, "countries": to_records(results)}, f)
-    print("Wrote eduscope_data.json")
+
+    import joblib
+    model = _
+    joblib.dump({"model": model, "features": FEATURES, "metrics": metrics}, "eduscope_model.joblib")
+
+    cols = ["country", "Code", "risk_score", "lays", "predicted_lays", "pri_net", "sec_net", "pri_to_sec_drop",
+            "sec_gender_gap", "total_oos", "female_oos_pct", "no_edu_pct", "enrol_year", "lays_year", "oos_year"]
+    results[cols].round(2).to_csv("eduscope_processed.csv", index=False)
+    print("Wrote eduscope_data.json, eduscope_model.joblib, eduscope_processed.csv")
