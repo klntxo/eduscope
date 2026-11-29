@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>EduScope: who makes it to secondary school?</title>
 <meta name="description" content="A decision tool for education ministries and NGOs: see where children drop out between primary and secondary school, what closing that gap could recover, and print a one-page country brief." />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="theme-color" content="#2A4A9C" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="EduScope: who makes it to secondary school?" />
+<meta property="og:description" content="See where children drop out between primary and secondary school, what keeping them could recover, and where to act first. 110 countries." />
+<meta property="og:url" content="https://klntxo.github.io/eduscope/" />
+<meta property="og:image" content="https://klntxo.github.io/eduscope/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://klntxo.github.io/eduscope/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,800;1,400&family=Caveat:wght@600&display=swap" rel="stylesheet" />
@@ -43,6 +56,8 @@
   /* top bar */
   .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 10px; flex-wrap: wrap; }
   .brand { font-weight: 800; font-size: 20px; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; }
+  .brand .mark { width: 30px; height: 30px; flex: none; }
   .brand span { font-weight: 400; color: var(--muted); font-size: 15px; margin-left: 10px; letter-spacing: 0; }
   .top nav { display: flex; gap: 20px; font-size: 15px; }
   .top nav a { text-decoration: none; color: var(--muted); }
@@ -211,7 +226,7 @@
 </head>
 <body>
 <header class="wrap top">
-  <a class="brand" href="#">EduScope<span>who makes it to secondary school?</span></a>
+  <a class="brand" href="#"><svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">  <rect x="1" y="1" width="62" height="62" rx="14" fill="#FAFBFD" stroke="#D9E2F0" stroke-width="2"/>  <g fill="#2A4A9C">    <circle cx="18" cy="18" r="6.5"/><circle cx="32" cy="18" r="6.5"/><circle cx="46" cy="18" r="6.5"/>    <circle cx="18" cy="32" r="6.5"/><circle cx="32" cy="32" r="6.5"/><circle cx="46" cy="32" r="6.5"/>    <circle cx="18" cy="46" r="6.5"/>  </g>  <g fill="none" stroke="#D23F4B" stroke-width="3">    <circle cx="32" cy="46" r="5"/><circle cx="46" cy="46" r="5"/>  </g></svg>EduScope<span>who makes it to secondary school?</span></a>
   <nav aria-label="Sections">
     <a href="#priorities">Where to act first</a>
     <a href="#ask">Ask EduBot</a>
@@ -338,7 +353,7 @@
 </main>
 
 <footer class="wrap">
-  Built for the 10Alytics Hackathon 2026, Education track (SDG 12). Code, data and notebook: <a href="https://github.com/klntxo/eduscope">github.com/klntxo/eduscope</a>
+  Built by LumiBun Studios (Sng Kia Lent, Sng Kia Hng, Abdul Qabid Siaka) for the 10Alytics Hackathon 2026, Education track (SDG 12). Code, data and notebook: <a href="https://github.com/klntxo/eduscope">github.com/klntxo/eduscope</a>
 </footer>
 
 <article id="brief" aria-hidden="true"></article>
