@@ -13,6 +13,10 @@ When a child enrols in primary school but never reaches secondary, the books, cl
 
 In the 10 highest-risk countries, about **71 of every 100** children the system enrols in primary don't continue. That is the resource gap EduScope points at.
 
+## Where the climate need is greatest
+
+Using the ND-GAIN Country Index (University of Notre Dame, 2024), **all 10 of the highest education-risk countries are among the 25% most climate-vulnerable** of the 107 countries with data, and the EduScope risk score correlates with climate vulnerability at **r = 0.83**. Chad is the 2nd most climate-vulnerable country in the data, with Burundi and Rwanda close behind. Keeping children in school through the transition is also how these countries build the climate and resource literacy SDG 12 calls for, so the country brief adds a climate-resilience focus area wherever a country is in that top 25%.
+
 ## Who could benefit
 
 - **26.3 million** children and youth are out of school in the 10 highest-risk countries alone (latest year available per country).
@@ -61,4 +65,5 @@ Across 110 countries, each +1 point of secondary enrolment goes with **+0.094 le
 
 - Nigeria and DR Congo, two of the largest out-of-school populations, have no recent data in these files.
 - Data years differ by country (enrolment 2010–2019, LAYS mostly 2020).
+- ND-GAIN has no data for South Sudan, Palestine or Macao.
 - The datasets have no cost or tonnage data, so we don't claim money or materials saved. The next step would be adding national education spending data to convert the transition gap into dollars.

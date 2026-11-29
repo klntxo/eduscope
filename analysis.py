@@ -1,6 +1,6 @@
 """EduScope analysis: 10Alytics Hackathon, Education Track (SDG 12).
 
-Loads the four Track 3 CSVs, builds one row per country (latest year since 2010),
+Loads the four Track 3 CSVs plus the ND-GAIN climate index (vulnerability and readiness), builds one row per country (latest year since 2010),
 scores primary-to-secondary retention risk, and trains a Random Forest to predict
 Learning-Adjusted Years of School (LAYS). Model quality is reported with 5-fold
 cross-validation (scores on data the model has NOT seen), not training fit.
@@ -37,6 +37,8 @@ def load_and_model(
     lays_path="learning_adjusted_years.csv",
     gap_path="gender_edu_gap.csv",
     share_path="basic_edu_share.csv",
+    vuln_path="ndgain_vulnerability.csv",
+    ready_path="ndgain_readiness.csv",
     min_year=2010,
 ):
     oos = pd.read_csv(oos_path)
@@ -72,6 +74,14 @@ def load_and_model(
         })
     )
 
+    # Climate (ND-GAIN Country Index, University of Notre Dame): latest year per country.
+    # Vulnerability 0-1, higher = more exposed and sensitive; readiness 0-1, higher = better able to adapt.
+    for path, col in ((vuln_path, "climate_vuln"), (ready_path, "climate_ready")):
+        nd = pd.read_csv(path)
+        years = [c for c in nd.columns if c.isdigit()]
+        latest = nd.set_index("ISO3")[years].apply(lambda r: r.dropna().iloc[-1] if r.notna().any() else np.nan, axis=1)
+        df[col] = df["Code"].map(latest)
+
     df["total_oos_filled"] = df["total_oos"].fillna(df["total_oos"].median())
     df["no_edu_filled"] = df["no_edu_pct"].fillna(df["no_edu_pct"].median())
 
@@ -91,6 +101,9 @@ def load_and_model(
     model.fit(df[FEATURES], df["lays"])
 
     slope = LinearRegression().fit(df[["sec_net"]], df["lays"]).coef_[0]
+    has_c = df["climate_vuln"].notna()
+    q75 = df.loc[has_c, "climate_vuln"].quantile(0.75)
+    top10 = df.sort_values("risk_score", ascending=False).head(10)
     metrics = {
         "n_countries": int(len(df)),
         "cv_r2": round(float(1 - ss_res / ss_tot), 3),
@@ -98,6 +111,10 @@ def load_and_model(
         "feature_importance": {f: round(float(v), 3) for f, v in zip(FEATURES, model.feature_importances_)},
         "r_drop_vs_lays": round(float(df["pri_to_sec_drop"].corr(df["lays"])), 2),
         "lays_per_sec_point": round(float(slope), 3),
+        "climate_countries": int(has_c.sum()),
+        "climate_q75": round(float(q75), 3),
+        "top10_in_climate_top_quartile": int((top10["climate_vuln"] >= q75).sum()),
+        "r_risk_vs_climate": round(float(df.loc[has_c, "risk_score"].corr(df.loc[has_c, "climate_vuln"])), 2),
     }
     return df.sort_values("risk_score", ascending=False).reset_index(drop=True), model, metrics
 
@@ -116,6 +133,8 @@ def to_records(df):
             "female_oos_pct": None if est or pd.isna(r["female_oos_pct"]) else round(float(r["female_oos_pct"]), 1),
             "enrol_year": int(r["enrol_year"]), "oos_year": None if est else int(r["oos_year"]),
             "risk_score": float(r["risk_score"]),
+            "climate_vuln": None if pd.isna(r["climate_vuln"]) else round(float(r["climate_vuln"]), 3),
+            "climate_ready": None if pd.isna(r["climate_ready"]) else round(float(r["climate_ready"]), 3),
         })
     return out
 
@@ -132,6 +151,7 @@ if __name__ == "__main__":
     joblib.dump({"model": model, "features": FEATURES, "metrics": metrics}, "eduscope_model.joblib")
 
     cols = ["country", "Code", "risk_score", "lays", "predicted_lays", "pri_net", "sec_net", "pri_to_sec_drop",
-            "sec_gender_gap", "total_oos", "female_oos_pct", "no_edu_pct", "enrol_year", "lays_year", "oos_year"]
+            "sec_gender_gap", "total_oos", "female_oos_pct", "no_edu_pct", "climate_vuln", "climate_ready",
+            "enrol_year", "lays_year", "oos_year"]
     results[cols].round(2).to_csv("eduscope_processed.csv", index=False)
     print("Wrote eduscope_data.json, eduscope_model.joblib, eduscope_processed.csv")
